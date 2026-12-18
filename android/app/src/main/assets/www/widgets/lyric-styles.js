@@ -6,7 +6,7 @@
 // Copyright (c) 2026 VedSoni-dev. Rebuilt for this panel: plain DOM instead of React, container units instead of the
 // viewport's, colours as r, g, b triplets (so no colour-mix()) and system fonts only.
 
-export const LOOKS = ['thread', 'sing', 'poster', 'flash', 'neon', 'vinyl', 'scroll'];
+export const LOOKS = ['thread', 'sing', 'poster', 'flash', 'neon', 'vinyl', 'scroll', 'cutout', 'film', 'drop'];
 
 /** A small seeded random, so a line's tilts and colours stay put whenever it is drawn. */
 function rnd(seed) {
@@ -40,7 +40,7 @@ export function paintColours(box, colours) {
 
 /**
  * One style's stage. env: { h, lines, wordsOf(i) -> [{ t, text, glue }], colours(), art(), title(), artist(), seek(i) | null,
- * scriptOf(i) -> { rtl, complex }, center }. Returns { el, build(index, sung, fill), setSung(sung, fill), resize(), destroy() }:
+ * scriptOf(i) -> { rtl, complex }, by(artist) -> "a song by ...", music() -> "[music]", center }. Returns { el, build(index, sung, fill), setSung(sung, fill), resize(), destroy() }:
  * build() draws the sung line (a new line animates in), setSung() only moves the words' past / now / next marks.
  */
 export function createStage(look, env) {
@@ -269,6 +269,73 @@ export function createStage(look, env) {
         S.ol.style.transform = `translateY(${Math.round(S.root.clientHeight * 0.42 - y)}px)`;
       };
       return S.root;
+    },
+    // ---- Cutout: every word a scrap cut from a magazine, stuck on as it is sung
+    cutout() {
+      const gs = index < 0 ? introGroups() : groupsOf(index);
+      const c = env.colours();
+      const papers = ['#f3eee3', '#111111', c[0] || '#ff3fae', '#ffe14d', c[1] || '#7b3dff', '#f3eee3'];
+      const FACES = ['f-cond', 'f-serif', 'f-mono', 'f-casual', 'f-wide', 'f-round'];
+      const lang = document.documentElement.lang || undefined;
+      const box = h('div', 'cu');
+      if (index >= 0 && lines[index] && !lines[index].text) { box.append(dots()); return box; }
+      const line = h('p', 'cu-line');
+      gs.forEach((g, i) => {
+        const r = rnd(hashStr(`${index}|${i}|${g.text}`));
+        const bg = papers[Math.floor(r() * papers.length)];
+        const dark = bg === '#111111' || lum(bg) < 0.45;
+        const rf = rnd(hashStr(`f${index}|${i}`));
+        const txt = rf() < 0.35 ? g.text.toLocaleUpperCase(lang) : g.text;
+        const face = FACES[Math.floor(rf() * FACES.length)];
+        const taped = rf() < 0.3;
+        const st = index < 0 ? 'past' : stOf(g);
+        const el = h('span', `cs ${st} ${face}${taped ? ' taped' : ''}`, h('span', '', txt));
+        setVars(el, { '--bg': bg, '--fg': dark ? '#fff' : '#141414', '--rot': (r() * 12 - 6).toFixed(1) + 'deg', '--sc': (0.85 + r() * 0.55).toFixed(2), '--dy': (r() * 0.3 - 0.15).toFixed(2) + 'em' });
+        if (index >= 0) spans.push({ el, g, cls: `cs ${face}${taped ? ' taped' : ''}` });
+        if (st === 'now') markNow(el);
+        line.append(el);
+      });
+      box.append(line);
+      return box;
+    },
+    // ---- Film: letterbox, grain, the cover as the picture, subtitles
+    film() {
+      if (!shell.film) {
+        const art = env.art(), c = env.colours();
+        const plate = h('div', 'fm-plate');
+        if (art) plate.style.backgroundImage = `url("${art}")`; else plate.style.background = `linear-gradient(120deg, ${c.join(', ')})`;
+        const name = env.title() + (env.artist() ? ' \u2014 ' + env.artist() : '');
+        shell.film = { root: h('div', 'fm', plate, h('div', 'fm-grain'), h('div', 'fm-bar top', h('span', '', name)), h('div', 'fm-bar bot')), cap: null };
+      }
+      const F = shell.film;
+      if (F.cap) F.cap.remove();
+      if (index < 0) F.cap = h('div', 'fm-title', ...(env.artist() ? [h('small', '', env.by(env.artist()))] : []), h('h2', '', env.title()));
+      else {
+        F.cap = h('p', 'fm-sub');
+        if (lines[index].text) F.cap.append(words(groupsOf(index), 'mw')); else F.cap.append(h('i', '', env.music()));
+      }
+      F.root.append(F.cap);
+      return F.root;
+    },
+    // ---- Drop: words fall from the top and bounce into their place
+    drop() {
+      const gs = index < 0 ? introGroups() : groupsOf(index);
+      const c = env.colours();
+      const box = h('div', 'dr' + (index < 0 ? ' intro' : ''));
+      if (index >= 0 && lines[index] && !lines[index].text) { box.append(dots()); return box; }
+      const line = h('p', 'dr-line');
+      gs.forEach((g, i) => {
+        const r = rnd(hashStr(`d${index}|${i}`));
+        const st = index < 0 ? 'past' : stOf(g);
+        const ink = i % 3 === 1 ? c[0] : i % 3 === 2 ? c[1] || '#fff' : '#fff';
+        const el = h('span', `dw ${st}`, h('span', '', g.text));
+        setVars(el, { '--ink': ink, '--r': (r() * 30 - 15).toFixed(0) + 'deg', '--i': String(i) });
+        if (index >= 0) spans.push({ el, g, cls: 'dw' });
+        if (st === 'now') markNow(el);
+        line.append(el);
+      });
+      box.append(line);
+      return box;
     },
   };
 
