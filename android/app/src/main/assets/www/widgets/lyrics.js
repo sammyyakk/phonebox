@@ -1,4 +1,4 @@
-import { API, D, api, cfg, coverGlowColours, eInk, h, haptic, icon, media, mediaPosMs, scrollBehavior, seekMedia, t } from '../main.js';
+import { API, D, api, cfg, coverGlowColours, eInk, h, haptic, icon, media, mediaPosMs, scrollBehavior, seekMedia, t, tp, tpv } from '../main.js';
 import { W } from '../registry.js';
 import { emptyHider } from './helpers.js';
 import { LOOKS, createStage, paintColours } from './lyric-styles.js';
@@ -322,6 +322,7 @@ W.lyrics = {
           wordsOf: (i) => { const l = lines[i], { ws, span } = timingOf(i); return ws.map((w) => ({ t: l.ms + w.at * span, text: w.text, glue: w.glue })); },
           colours: () => cover.colours || FALLBACK_COLOURS,
           art: () => cover.url, title: () => media?.title || '', artist: () => media?.artist || '',
+          by: (artist) => tpv('A song by {artist}', { artist }), music: () => tp('[music]'), // Film's title card and the caption of a line with no words
           seek: (i) => seekLine(i), // does nothing while the player cannot be moved
         });
         list.replaceChildren(stage.el);
