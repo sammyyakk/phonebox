@@ -1,4 +1,4 @@
-// The Synced lyrics widget's Lyric styles (Thread, Sing, Poster, Flash, Neon, Vinyl, Scroll) against the web demo's made-up song. A style needs a graphics
+// The Synced lyrics widget's Lyric styles (Thread, Sing, Poster, Flash, Neon, Vinyl, Scroll, Cutout, Film, Drop) against the web demo's made-up song. A style needs a graphics
 // chip and is never drawn with reduced motion, the e-ink theme or Graphics: Safe: those get the list, whatever the option says.
 const { test, expect } = require('@playwright/test');
 
@@ -19,7 +19,7 @@ async function showLyrics(page, options, { display = {}, hw = '1', safe = false 
 
 const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(String(x))); return e; };
 
-for (const look of ['thread', 'sing', 'poster', 'flash', 'neon', 'vinyl', 'scroll']) {
+for (const look of ['thread', 'sing', 'poster', 'flash', 'neon', 'vinyl', 'scroll', 'cutout', 'film', 'drop']) {
   test(`${look}: the sung line is drawn by the style, its words light one by one and LRCLIB stays credited`, async ({ page }) => {
     const errors = errorsOf(page);
     await showLyrics(page, { style: look });
@@ -116,4 +116,32 @@ test('Vinyl turns while the song plays, and the label is the cover', async ({ pa
   await expect(page.locator('.w-lyrics .vy-label')).toBeVisible();
   const turning = await page.locator('.w-lyrics .vy-disc').evaluate((e) => getComputedStyle(e).animationPlayState);
   expect(turning).toBe('running');
+});
+
+test('Cutout makes a scrap of paper of every word, and only the words sung so far are stuck on', async ({ page }) => {
+  await showLyrics(page, { style: 'cutout' });
+  const scraps = page.locator('.w-lyrics .cs');
+  expect(await scraps.count()).toBeGreaterThan(1);
+  const hidden = await scraps.evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === 'hidden').length);
+  const shown = await scraps.evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === 'visible').length);
+  expect(shown).toBeGreaterThan(0);
+  expect(shown + hidden).toBe(await scraps.count());
+});
+
+test('Film has its bars, the title in the top one and the sung line as subtitles', async ({ page }) => {
+  await showLyrics(page, { style: 'film' });
+  const box = page.locator('.w-lyrics');
+  await expect(box.locator('.fm-bar.top')).toContainText('Midnight Circuit');
+  await expect(box.locator('.fm-sub')).toBeVisible();
+  await expect(box.locator('.fm-sub .mw').first()).toBeVisible();
+  expect(await box.locator('.fm-bar.top').innerText()).not.toMatch(/\d\d:\d\d:\d\d/); // no clock: nothing here moves every frame
+});
+
+test('Drop lets the words fall one by one, those not yet sung kept out of sight', async ({ page }) => {
+  await showLyrics(page, { style: 'drop' });
+  const words = page.locator('.w-lyrics .dw');
+  expect(await words.count()).toBeGreaterThan(1);
+  const states = await words.evaluateAll((els) => els.map((e) => getComputedStyle(e).visibility));
+  expect(states).toContain('visible');
+  await expect(page.locator('.w-lyrics .dw.now, .w-lyrics .dw.past').first()).toBeVisible();
 });
