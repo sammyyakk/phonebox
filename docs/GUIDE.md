@@ -657,8 +657,9 @@ moves the lines earlier (positive) or later when a song's timing is off.
 
 **Lyric style** is an optional look for the timed lines, off by default (the list as before): **Thread** (chat bubbles, the
 words typing themselves in), **Sing** (one big line, each word filling with light as it is sung), **Poster** (big type, every
-row filling the width), **Flash** (one word at a time), **Neon** (glowing tubes), **Vinyl** (a record turning, the words beside it)
-and **Scroll** (the whole song gliding, the sung line in focus, the cover softly behind it). The cover's colours tint the
+row filling the width), **Flash** (one word at a time), **Neon** (glowing tubes), **Vinyl** (a record turning, the words beside it),
+**Scroll** (the whole song gliding, the sung line in focus, the cover softly behind it), **Cutout** (every word a scrap cut from
+a magazine, stuck on as it is sung), **Film** (letterbox bars and subtitles over the cover) and **Drop** (words falling into place). The cover's colours tint the
 look, the words light one after the other (LRCLIB times lines, not words, so the time of each word is an estimate from its
 length), and any script works, including right-to-left lines. The looks use system fonts and move a lot, so they need the
 phone's graphics chip: with **Reduced motion**, the **e-ink** theme, **Graphics: Safe**, or a phone with no hardware
