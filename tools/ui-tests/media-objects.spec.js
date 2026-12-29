@@ -101,3 +101,30 @@ for (const theme of ['default', 'white', 'tiles']) for (const look of ['ambient'
   });
   expect(bar).toContain(text);
 });
+
+for (const look of ['vinyl', 'ring', 'cassette']) test(`${look}: a card too small for the object looks as in Classic, and gets it back when it grows`, async ({ page }) => {
+  const layout = (card) => card.evaluate((el) => { const a = el.querySelector('.art-wrap').getBoundingClientRect(), s = getComputedStyle(el.querySelector('.art-wrap')); return [a.x, a.y, a.width, a.height, s.borderRadius].join(' '); });
+  const classic = await layout(await open(page, 'classic', 3, 2));
+  const card = await open(page, look, 3, 2);
+  await expect(card).not.toHaveClass(/media-look-/);
+  expect(await layout(card)).toBe(classic);
+  await expect(card.locator('.m-tape')).toBeHidden();
+  await page.evaluate(async () => { const { cfg, buildLayout } = await import('/panel/main.js'); Object.assign(cfg.pages[0].widgets[0], { w: 6, h: 3 }); buildLayout(); });
+  await expect(page.locator('[data-wid="w0"]')).toHaveClass(new RegExp('media-look-' + look));
+});
+
+for (const look of ['ring', 'cassette']) test(`${look}: neither empty nor full when the player tells no position`, async ({ page }) => {
+  const card = await open(page, look);
+  await expect(card).not.toHaveClass(/no-position/);
+  const live = (extra) => page.evaluate(async (extra) => {
+    const m = await import('/panel/main.js');
+    m.applyState({ ...m.D.state, ts: Date.now() + 500, media: { ...m.D.state.media, durMs: 0, posMs: 0, ...extra } });
+  }, extra);
+  for (const extra of [{ app: 'Browser' }, { app: 'Internet Radio' }]) {
+    await live(extra);
+    await expect(card).toHaveClass(/no-position/);
+    expect(await card.locator('.art-wrap').evaluate((el) => el.style.getPropertyValue('--at'))).toBe('.5');
+  }
+  await live({ durMs: 200000, posMs: 50000 });
+  await expect(card).not.toHaveClass(/no-position/);
+});
