@@ -57,10 +57,11 @@ export function push(from, to, enough) {
 
 const TEXT = '#ebe5e2', QUIET = '#aba19b', ON_ACCENT = '#f1e7e4';
 /** The accent of the Tiles theme while the user has not picked one. */
-export const TILES_ACCENT = '#86393f';
+export const TILES_ACCENT = '#2f6b4a';
 
 /** Every colour of the Tiles theme from one accent. Text keeps 7:1 on a tile, the second text and the accent 4.5:1. */
-export function tilesPalette(source) {
+export function tilesPalette(source, light = false) {
+  if (light) return lightTiles(source);
   // held dark enough to carry light text, whatever was picked
   const accent = shift(source, (l, c) => [Math.min(0.42, Math.max(0.3, l)), Math.min(c, 0.14)]);
   const tile = blend('#19191b', accent, 0.09), raise = blend('#242426', accent, 0.11);
@@ -82,10 +83,44 @@ export function tilesPalette(source) {
   };
 }
 
-/** A key's own colour as the colour of its icon on a tile: the same hue, light and calm enough to sit beside the others. */
+function lightTiles(source) {
+  const accent = shift(source, (l, c) => [Math.min(0.54, Math.max(0.46, l)), Math.min(c + 0.04, 0.17)]);
+  const tile = blend('#fbf9f7', accent, 0.02), raise = blend('#f1edea', accent, 0.05);
+  const reads = (ratio) => (color) => contrast(color, tile) >= ratio && contrast(color, raise) >= ratio;
+  return {
+    light: true,
+    accent: push(accent, '#000000', (color) => contrast('#ffffff', color) >= 4.5),
+    accentHi: push(shift(accent, (l, c) => [l - 0.07, c + 0.02]), '#000000', reads(4.5)),
+    onAccent: '#ffffff',
+    ground: blend('#e9e5e1', accent, 0.04),
+    shell: blend('#dcd7d2', accent, 0.07),
+    tile,
+    raise,
+    line: blend('#cbc5bf', accent, 0.08),
+    fill: blend(tile, shift(accent, (l, c) => [0.72, c * 0.75]), 0.62),
+    level: push(accent, '#000000', (color) => contrast(color, tile) >= 3),
+    text: push('#221d1b', '#000000', reads(7)),
+    muted: push('#524a45', '#000000', reads(4.5)),
+    dim: push('#6f665f', '#000000', reads(4.5)),
+  };
+}
+
+const RAD = Math.PI / 180;
+/** Whether the sun is up at a place, worked out here: no request, and right in the polar summer and winter too. */
+export function sunIsUp(ms, lat, lon) {
+  const days = ms / 86400000 - 10957.5; // since noon on 1 January 2000
+  const g = (357.529 + 0.98560028 * days) * RAD;
+  const long = (280.459 + 0.98564736 * days + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * RAD, tilt = 23.439 * RAD;
+  const dec = Math.asin(Math.sin(tilt) * Math.sin(long)), ascension = Math.atan2(Math.cos(tilt) * Math.sin(long), Math.cos(long));
+  const hour = ((18.697374558 + 24.06570982441908 * days) * 15 + lon) * RAD - ascension;
+  const height = Math.asin(Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(hour));
+  return height > -0.833 * RAD; // the upper edge of the sun, bent over the horizon by the air
+}
+
+/** A key's own colour as the colour of its icon on a tile: the same hue, calm enough to sit beside the others. */
 export function tileInk(color, palette) {
   if (!/^#[0-9a-f]{6}$/i.test(color || '')) return palette.text;
-  return push(shift(color, (l, c) => [0.8, Math.min(c, 0.11)]), '#ffffff', (ink) => contrast(ink, palette.tile) >= 4.5 && contrast(ink, palette.raise) >= 4.5);
+  return push(shift(color, (l, c) => (palette.light ? [0.5, Math.min(c, 0.14)] : [0.8, Math.min(c, 0.11)])), palette.light ? '#000000' : '#ffffff', (ink) => contrast(ink, palette.tile) >= 4.5 && contrast(ink, palette.raise) >= 4.5);
 }
 
 const NAMES = {
