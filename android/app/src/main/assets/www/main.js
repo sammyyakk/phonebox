@@ -6,6 +6,7 @@ import { W, widgetDef, typeClass } from './registry.js';
 import './appearance.js';
 import { depthMotion } from './theme-depth.js';
 import { setLiquidGlassMotion } from './theme-liquid-glass.js';
+import { TILES_ACCENT, tilesPalette, wearPalette } from './theme-engine.js';
 import { refreshAccess, startBrowserPanel } from './browser.js';
 import { cardEditActive, cardEditCheck, cardEditRebuilt, exitCardEdit, startCardEdit } from './card-edit.js';
 import './tones.js';
@@ -6256,7 +6257,7 @@ function systemIsLight() {
 }
 // Repaints in place: the widgets keep their state, only the colours they hold are read again.
 let paintedTheme = null; // the palette the mounted widgets were drawn with
-const paintOf = (theme) => theme + (highContrast() ? ' high-contrast' : '');
+const paintOf = (theme) => theme + (highContrast() ? ' high-contrast' : '') + (theme === 'tiles' ? ' ' + tilesWorn.accent : '');
 function repaintWidgets(theme) {
   if (paintOf(theme) === paintedTheme) return;
   paintedTheme = paintOf(theme);
@@ -6278,10 +6279,21 @@ function systemThemeChanged() {
 window.onAndroidTheme = systemThemeChanged;
 if (lightQuery?.addEventListener) lightQuery.addEventListener('change', systemThemeChanged);
 
+// The Tiles theme works all its colours out from the accent (theme-engine.js). They go on before the widgets are built,
+// which read them once; the readable shade is what the rest of the panel calls the accent.
+let tilesWorn = null;
+function wearTiles(on) {
+  const own = cfg.display?.accent;
+  const picked = hexToRgb(own) && own.toLowerCase() !== '#2dd4bf' ? '#' + own.replace('#', '') : TILES_ACCENT;
+  tilesWorn = on ? tilesPalette(picked) : null;
+  wearPalette(document.documentElement, tilesWorn);
+  if (on) document.documentElement.style.setProperty('--accent', `rgb(${hexToRgb(tilesWorn.accentHi)})`);
+}
+
 function applyTheme() {
   const chosen = cfg.display?.theme;
   const theme = chosen === 'system' ? (systemIsLight() ? 'white' : 'default') : chosen;
-  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'neumorphism', 'depth', 'liquid-glass', 'umber', 'slate', 'paper'].includes(theme) ? theme : 'default';
+  const name = ['amoled', 'midnight', 'warm', 'graphite', 'white', 'instrument', 'terminal', 'neumorphism', 'depth', 'liquid-glass', 'umber', 'slate', 'paper', 'tiles'].includes(theme) ? theme : 'default';
   // Paper is the White theme's light rules with its own colours (style.css, body[data-palette="paper"])
   const paper = name === 'paper';
   for (const el of [document.body, document.documentElement]) {
@@ -6296,6 +6308,7 @@ function applyTheme() {
     document.documentElement.dataset.fontStyle = fontStyle;
     window.dispatchEvent(new Event('phonebox-fontstyle'));
   }
+  wearTiles(name === 'tiles');
   cssVars.clear(); // widgets built right after this read the new colours; the observers tell only later
   depthMotion(name === 'depth');
   setLiquidGlassMotion(name === 'liquid-glass');
@@ -6327,7 +6340,7 @@ export function applyDisplay() {
   // user chose a colour of their own (#1260), the terminal theme its phosphor green, and liquid glass its luminous blue
   const stock = !d.accent || d.accent.toLowerCase() === '#2dd4bf';
   const quietAccent = { umber: '214, 160, 110', slate: '122, 162, 196', paper: '15, 118, 110' }[theme];
-  const accent = (theme === 'instrument' || theme === 'terminal' || theme === 'liquid-glass' || quietAccent) && stock ? null : hexToRgb(d.accent);
+  const accent = theme === 'tiles' ? hexToRgb(tilesWorn.accentHi) : (theme === 'instrument' || theme === 'terminal' || theme === 'liquid-glass' || quietAccent) && stock ? null : hexToRgb(d.accent);
   const before = DEFAULT_AMBIENT;
   const beforeTint = artTint;
   DEFAULT_AMBIENT = accent || (theme === 'instrument' ? '255, 106, 43' : theme === 'terminal' ? '51, 255, 102' : theme === 'liquid-glass' ? '56, 152, 255' : quietAccent || '45, 212, 191');
