@@ -49,6 +49,8 @@
   background: conic-gradient(var(--accent) calc(var(--at, 0) * 360deg), var(--line) 0);
   -webkit-mask: radial-gradient(circle closest-side, transparent 91%, #000 92%); mask: radial-gradient(circle closest-side, transparent 91%, #000 92%);
 }
+/* no position from the player: evenly dotted, neither an empty song nor a full one */
+.media-look-ring.no-position .art-wrap::before { background: repeating-conic-gradient(var(--muted) 0 4deg, transparent 4deg 15deg); }
 
 /* a cassette: the cover is its label, and the tape moves from the left reel to the right one with the song */
 .media-look-cassette .art-wrap {
@@ -62,7 +64,8 @@
   bottom: 0; left: 20%; width: 60%; height: 18%; background: rgba(255, 255, 255, .12);
   clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
 }
-.m-tape { position: absolute; top: 26%; left: 20%; width: 60%; height: 34%; overflow: hidden; border-radius: 99px; background: #0f0e11; }
+.m-tape { display: none; }
+.media-look-cassette .m-tape { display: block; position: absolute; top: 26%; left: 20%; width: 60%; height: 34%; overflow: hidden; border-radius: 99px; background: #0f0e11; }
 /* the window is 2.82 times as wide as it is high */
 .m-tape i { position: absolute; top: 16%; left: 7%; width: 24.1%; height: 68%; animation: media-turn 5s steps(75) infinite paused; }
 .m-tape i + i { left: 68.9%; }

@@ -385,8 +385,7 @@ W.media = {
     for (const name of ['aria-label', 'title']) box.querySelector('.m-swap').setAttribute(name, t('w.mediaSwitch'));
     // Look: the cover behind everything, all in one row, an object drawn around the cover, or another ground (media-looks.css)
     const look = MEDIA_LOOKS.includes(o.look) ? o.look : '', object = MEDIA_OBJECTS.includes(look);
-    if (look) box.classList.add('media-look-' + look);
-    box.classList.toggle('media-object', object);
+    if (look && !object) box.classList.add('media-look-' + look);
     if (look === 'cover' || look === 'ticket') box.prepend(box.querySelector('.art-wrap')); // out of the part that slides when the player changes
     if (look === 'ticket') box.prepend(h('div', 'm-paper'));
     if (look === 'cassette') box.querySelector('.art-wrap').append(h('span', 'm-tape', h('i'), h('i')));
@@ -395,6 +394,16 @@ W.media = {
     const inView = look === 'vinyl' || look === 'cassette' // nothing turns on a page out of view
       ? new IntersectionObserver((entries) => box.classList.toggle('in-view', entries[entries.length - 1].isIntersecting)) : null;
     inView?.observe(box);
+    // An object needs room: where its box would come out smaller than this, the widget looks as in Classic
+    const wearObject = () => {
+      if (!box.clientWidth) return;
+      const on = (yes) => { box.classList.toggle('media-object', yes); box.classList.toggle('media-look-' + look, yes); };
+      on(true);
+      const art = box.querySelector('.art-wrap');
+      if (Math.min(art.offsetWidth, art.offsetHeight) < (look === 'cassette' ? 40 : 56)) on(false);
+    };
+    const roomWatch = object && typeof ResizeObserver === 'function' ? new ResizeObserver(wearObject) : null;
+    roomWatch?.observe(box);
     const paintInk = () => { if (look === 'poster') box.style.setProperty('--m-ink', inkOn(cssVar('--accent'))); };
     paintInk();
     box.classList.toggle('media-centered', o.align === 'center' && !['row', 'poster', 'ticket'].includes(look));
@@ -409,10 +418,12 @@ W.media = {
     const resolved = () => resolveMedia(source, widgetKey);
     const current = () => resolved().media;
     const img = q('.art'), vol = q('.volr');
-    const setFill = (width) => {
+    // known: whether the player tells how far the song is. Without it the ring and the reels show neither start nor end.
+    const setFill = (width, known = true) => {
       q('.fill').style.width = width;
+      box.classList.toggle('no-position', !known);
       // for the ring and the cassette, in steps too small to see: each one draws them again
-      if (look === 'ring' || look === 'cassette') q('.art-wrap').style.setProperty('--at', (Math.round(parseFloat(width) * 3.6) / 360).toFixed(4));
+      if (look === 'ring' || look === 'cassette') q('.art-wrap').style.setProperty('--at', known ? (Math.round(parseFloat(width) * 3.6) / 360).toFixed(4) : '.5');
     };
     const showTitle = wholeTitle(q('.m-title'), box);
     const sourceIcon = q('.m-source-icon');
@@ -919,7 +930,7 @@ W.media = {
             paintLyric(m);
           } else if (m.app === 'Internet Radio') {
             const pos = mediaPosMs(m);
-            setFill(m.playing ? '100%' : '0');
+            setFill(m.playing ? '100%' : '0', false);
             setText(q('.m-pos'), fmtTime(pos));
           } else if (m.posKnown === true) {
             paintLyric(m);
@@ -963,7 +974,7 @@ W.media = {
           sourceIcon.replaceChildren();
           showTitle(t('w.nothingPlaying'));
           q('.m-artist').textContent = t('w.pressToResume');
-          setFill('0');
+          setFill('0', false);
           q('.m-pos').textContent = q('.m-dur').textContent = '0:00';
           ariaSec = -1; paintAria(0); bar.setAttribute('aria-disabled', 'true');
           if (artKey !== '') { artKey = ''; img.classList.remove('on'); setArtColor(null); }
@@ -979,12 +990,12 @@ W.media = {
         showTitle(m.idle ? t('w.nothingPlaying') : (m.title || tp('Unknown track')));
         q('.m-artist').textContent = m.idle ? t('w.pressToResume') : ([m.artist, m.album].filter(Boolean).join(' · ') || '—');
         if (m.app === 'Internet Radio' && !(m.durMs > 0)) {
-          setFill(m.playing ? '100%' : '0');
+          setFill(m.playing ? '100%' : '0', false);
           q('.m-pos').textContent = fmtTime(m.posMs || 0);
           q('.m-dur').textContent = m.playing ? tp('LIVE') : '0:00';
         } else {
           q('.m-dur').textContent = fmtTime(m.durMs);
-          if (!(m.durMs > 0)) { setFill('0'); q('.m-pos').textContent = '0:00'; } // nothing left from the song before
+          if (!(m.durMs > 0)) { setFill('0', false); q('.m-pos').textContent = '0:00'; } // nothing left from the song before
         }
         // the slider's range and value for assistive technology (its maximum defaults to 100 without this)
         if (m.durMs > 0) {
@@ -1012,7 +1023,7 @@ W.media = {
         }
       },
       theme: paintInk,
-      destroy() { inView?.disconnect(); clearTimeout(letGo); artKey = ''; showTitle.stop(); releaseArt(img); dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); lyricFetcher?.invalidate(); },
+      destroy() { inView?.disconnect(); roomWatch?.disconnect(); clearTimeout(letGo); artKey = ''; showTitle.stop(); releaseArt(img); dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); lyricFetcher?.invalidate(); },
     };
   },
 };
