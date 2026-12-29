@@ -58,3 +58,56 @@ test('another theme gets its own colours back', async ({ page }) => {
   await show(page, { theme: 'graphite' });
   for (const name of ['--bg', '--card-rgb', '--text', '--tl-accent']) expect(await root(page, name)).toBe('');
 });
+
+const KEYS = [
+  { id: 'code', label: 'Code', icon: '📝', color: '#2f80ed', cmd: 'builtin:keys', longPress: 'mute' },
+  { id: 'mute', label: 'Mute', icon: '🔇', color: '#f59e0b', toggle: true, cmd: 'builtin:keys' },
+  { id: 'none', label: 'No icon', icon: '', color: '#f59e0b', cmd: 'builtin:keys' },
+];
+async function showKeys(page, theme = 'tiles') {
+  await page.setViewportSize({ width: 850, height: 410 });
+  await page.goto('/panel/style.css');
+  const at = (id, x, y, w, h) => ({ id: 'b' + x + y, type: 'button', x, y, w, h, options: { id } });
+  await page.evaluate((config) => { localStorage.clear(); localStorage.setItem('pb-demo-config', JSON.stringify(config)); }, {
+    night: { enabled: false }, shortcuts: KEYS, display: { idleReturnSec: 0, theme },
+    pages: [{ id: 'a', title: 'A', widgets: [at('code', 0, 0, 3, 3), at('mute', 3, 0, 3, 3), at('none', 6, 0, 3, 3), at('code', 0, 3, 5, 1), at('code', 6, 3, 1, 1)] }],
+  });
+  await page.goto('/panel/');
+  await expect(page.locator('.w-button .key')).toHaveCount(5);
+  await expect(page.locator('body')).not.toHaveClass(/night/);
+}
+
+test('the name sits under the icon, beside it on a wide low key, and is only read out on a tiny one', async ({ page }) => {
+  await showKeys(page);
+  const box = async (n, part) => page.locator('.w-button .key').nth(n).locator(part).boundingBox();
+  expect((await box(0, '.k-label')).y).toBeGreaterThan((await box(0, '.k-icon')).y + (await box(0, '.k-icon')).height - 1);
+  const icon = await box(3, '.k-icon'), label = await box(3, '.k-label');
+  expect(label.x).toBeGreaterThanOrEqual(icon.x + icon.width);
+  expect(Math.abs(label.y + label.height / 2 - icon.y - icon.height / 2)).toBeLessThan(4);
+  expect((await box(4, '.k-label')).width).toBeLessThan(2);
+  await expect(page.getByRole('button', { name: 'Code' })).toHaveCount(3);
+  await expect(page.locator('.w-button .key').nth(2).locator('.k-icon')).toBeHidden();
+});
+
+test('a key that is on is filled with the accent', async ({ page }) => {
+  await showKeys(page);
+  const key = page.locator('.w-button .key').nth(1);
+  const off = await key.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await key.click();
+  await expect(key).toHaveClass(/\bon\b/);
+  await expect.poll(() => key.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(off);
+});
+
+test('a key with a long press fills while it is held, and empties when the finger slides off', async ({ page }) => {
+  await showKeys(page);
+  const key = page.locator('.w-button .key').first(), b = await key.boundingBox();
+  await expect(page.locator('.w-button .key').nth(1).locator('.k-hold')).toHaveCount(0);
+  await page.mouse.move(b.x + 40, b.y + 40);
+  await page.mouse.down();
+  await expect(key).toHaveClass(/holding/);
+  await page.mouse.move(b.x + 80, b.y + 40);
+  await expect(key).not.toHaveClass(/holding/);
+  await page.mouse.up();
+  await showKeys(page, 'default');
+  await expect(page.locator('.k-hold').first()).toBeHidden();
+});
