@@ -1,0 +1,90 @@
+/* The looks of the Volume widget (its Look option). The plain bar is in style.css. Adapted from an MIT-licensed stylesheet:
+   THIRD-PARTY-NOTICES.txt. .vf is the part a finger drags, .vf-t the track, .vf-l the level, .vf-k the handle; --v is the
+   volume in %. A slider colour of the widget's own (Appearance) wins. Targets Chromium 80. */
+.vl { --vf-c: var(--accent, #2dd4bf); }
+body[data-theme="white"] .vl, body.e-ink .vl { --vf-c: var(--text); }
+html[data-theme="tiles"] body:not(.e-ink) .vl { --vf-c: var(--accent); }
+body .w.vl[data-widget-sliders] { --vf-c: var(--widget-slider-solid); }
+.w.vl.muted { --vf-c: var(--dim); }
+
+.vf { position: relative; flex: 1; align-self: stretch; min-width: 0; min-height: 0; margin: 0 10px; touch-action: pan-y; border-radius: 8px; outline: none; }
+.vf:focus-visible { box-shadow: 0 0 0 2px var(--accent, #fff); }
+.vf.pb-focus-visible { box-shadow: 0 0 0 2px var(--accent, #fff); }
+.vl.vert .vf, .vl-knob .vf { touch-action: pan-x; } /* the other way is the page's */
+.vl.vert .vf { margin: 10px 0; }
+.vl .pb { width: min(clamp(30px, 14cqh, 46px), 28cqw); height: min(clamp(30px, 14cqh, 46px), 28cqw); }
+.vl .vb-row { width: 100%; }
+.vf-t, .vf-l, .vf-k { position: absolute; display: block; }
+.vf-t { left: 0; right: 0; top: calc(50% - var(--rt) / 2); height: var(--rt); border-radius: 999px; }
+.vf-t::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: currentColor; opacity: .16; }
+.vf-l { left: 0; bottom: 0; width: var(--v, 0%); height: 100%; border-radius: inherit; background: var(--vf-c); transition: width .09s ease-out, height .09s ease-out; }
+.vf-k {
+  top: 50%; left: var(--v, 0%); width: var(--kn); height: var(--kn); margin: calc(var(--kn) / -2); border-radius: 50%; background: var(--vf-c);
+  transition: left .09s ease-out, bottom .09s ease-out;
+}
+.vl.vert .vf-t { top: 0; bottom: 0; left: calc(50% - var(--rt) / 2); right: auto; width: var(--rt); height: auto; }
+.vl.vert .vf-l { width: 100%; height: var(--v, 0%); }
+.vl.vert .vf-k { top: auto; bottom: var(--v, 0%); left: 50%; }
+
+/* the whole card is the slider, with a bright edge where the level ends */
+.vl-fill .vf, .vl-fill.vert .vf { position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; border-radius: inherit; }
+.vl-fill .vf-t, .vl-fill.vert .vf-t { top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; border-radius: 0; }
+.vl-fill .vf-t::before { display: none; }
+.vl-fill .vf-l { background: none; border-right: 2px solid var(--vf-c); }
+.vl-fill.vert .vf-l { border-right: 0; border-top: 2px solid var(--vf-c); }
+.vl-fill .vf-l::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: var(--vf-c); opacity: .26; }
+.vl-fill .vf-k { display: none; }
+.vl-fill > .w-title, .vl-fill .vb-v, .vl-fill .pomo-btns { position: relative; z-index: 1; pointer-events: none; }
+.vl-fill .pomo-btns button { pointer-events: auto; }
+.vl-fill .vb-row { justify-content: flex-end; }
+
+.vl-line { --rt: 4px; --kn: 20px; }
+
+/* a wide glass tube with a lit level, and a scale beside it when upright */
+.vl-glass { --rt: 16px; --kn: 26px; }
+.vl-glass .vf-l::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: linear-gradient(to right, rgba(0, 0, 0, .38), rgba(255, 255, 255, .18)); }
+.vl-glass.vert .vf-l::after { background: linear-gradient(to top, rgba(0, 0, 0, .38), rgba(255, 255, 255, .18)); }
+.vl-glass .vf-k { background: var(--text); }
+.vl-glass .vf-k::before { content: ""; position: absolute; top: -4px; right: -4px; bottom: -4px; left: -4px; border-radius: 50%; border: 4px solid var(--vf-c); opacity: .35; }
+.vl-glass.vert .vf::before, .vl-glass.vert .vf::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: calc(50% + 22px); width: 8px; opacity: .3;
+  background: repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 10%);
+}
+.vl-glass.vert .vf::before { left: calc(50% - 30px); }
+
+.vl-segments { --rt: min(24px, 40cqh); --kn: 0px; }
+.vl-segments.vert { --rt: min(34px, 40cqw); }
+.vl-segments .vf-t { border-radius: 5px; -webkit-mask: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 12px); mask: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 12px); }
+.vl-segments.vert .vf-t { -webkit-mask: repeating-linear-gradient(to top, #000 0 8px, transparent 8px 12px); mask: repeating-linear-gradient(to top, #000 0 8px, transparent 8px 12px); }
+.vl-segments .vf-l { border-radius: 0; }
+.vl-segments .vf-k { display: none; }
+
+/* turned with a finger that goes up or down */
+.vl-knob .vb-row { position: relative; }
+.vl-knob .vf, .vl-knob.vert .vf { margin: 0; }
+.vl-knob .vf { height: 100%; }
+.vf svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.vf-arc { fill: none; stroke: currentColor; stroke-width: 7; stroke-linecap: round; stroke-opacity: .16; }
+.vf-arc.vf-on { stroke: var(--vf-c); stroke-opacity: 1; }
+.vf circle { fill: currentColor; fill-opacity: .08; }
+.vf line { stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.w.w-volume.vl-knob .vb-v { position: absolute; top: 50%; left: 0; right: 0; min-width: 0; text-align: center; transform: translateY(-50%); font-size: clamp(10px, 9cqmin, 24px); font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* a wide card has room for the buttons beside the knob */
+.w.vl-knob.wide { flex-direction: row; align-items: center; }
+.vl-knob.wide > .w-title { align-self: flex-start; }
+.vl-knob.wide .vb-row { align-self: stretch; }
+.vl-knob.wide .pomo-btns { margin: 0; }
+@container (max-height: 150px) { .vl-knob:not(.wide) > .w-title { display: none; } }
+@container (max-height: 110px) { .vl-knob:not(.wide) .pomo-btns { display: none; } }
+@container (max-width: 110px) { .vl .pomo-btns button + button { display: none; } .vl-glass.vert .vf::before, .vl-glass.vert .vf::after { display: none; } }
+
+body.e-ink .vf-l, body.e-ink .vf-k { transition: none; }
+body.e-ink .vl-glass .vf-l::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .vf-l, .vf-k { transition: none; } }
+
+/* a small level card: the value goes up beside the title, so the track gets the whole width */
+@container (max-width: 150px) {
+  .w.w-volume.vl:not(.vert):not(.vl-knob) .vb-v { position: absolute; top: 7px; right: 10px; min-width: 0; font-size: 11px; }
+  [dir="rtl"] .w.w-volume.vl:not(.vert):not(.vl-knob) .vb-v { right: auto; left: 10px; }
+}

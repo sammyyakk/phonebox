@@ -3154,27 +3154,78 @@ W.quotaring = {
   },
 };
 
+// The Volume widget's looks (its Look option): the whole card, a thin line, a knob, glass or segments (volume-looks.css).
+const VOLUME_LOOKS = ['fill', 'line', 'knob', 'glass', 'segments'];
+const KNOB_TRAVEL = 180; // px a finger goes up or down to take the knob from one end to the other
+const KNOB_ARC = 'M-29.7 29.7A42 42 0 1 1 29.7 29.7'; // three quarters of a circle, open at the bottom
+function volumeFace(look) {
+  if (look !== 'knob') return h('div', 'vf', h('div', 'vf-t', h('i', 'vf-l')), h('i', 'vf-k'));
+  const face = h('div', 'vf');
+  face.innerHTML = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><path class="vf-arc" d="${KNOB_ARC}"/><path class="vf-arc vf-on" d="${KNOB_ARC}" pathLength="100"/><circle r="31"/><line y1="-28" y2="-22"/></svg>`;
+  return face;
+}
+
 W.volume = {
   needs: ['state'],
-  create(box) {
-    const fill = h('i'), bar = h('div', 'vb', fill), pct = h('div', 'vb-v', '--');
+  create(box, { o = {} } = {}) {
+    const look = VOLUME_LOOKS.includes(o.look) ? o.look : '', knob = look === 'knob';
+    if (look) box.classList.add('vl', 'vl-' + look);
+    const fill = h('i'), bar = look ? volumeFace(look) : h('div', 'vb', fill), pct = h('div', 'vb-v', '--');
     const mute = labelled(h('button', 'pb', icon('volume-x')), t('w.a.mute')), down = labelled(h('button', 'pb', '−'), tp('Volume') + ' −'), up = labelled(h('button', 'pb', '+'), tp('Volume') + ' +');
     box.append(h('div', 'w-title', en('Volume')), h('div', 'vb-row', bar, pct), h('div', 'pomo-btns', mute, down, up));
-    let dragging = false, timer = 0, dragEndTimer = 0, level = 0;
+    let dragging = false, timer = 0, dragEndTimer = 0, level = 0, turn = null;
     const vertical = () => box.clientHeight > box.clientWidth * 1.15;
+    if (look) {
+      bar.tabIndex = 0;
+      for (const [k, v] of [['role', 'slider'], ['aria-label', tp('Volume')], ['aria-valuemin', 0], ['aria-valuemax', 100]]) bar.setAttribute(k, v);
+      bar.addEventListener('keydown', (e) => {
+        const to = { ArrowUp: level + 5, ArrowRight: level + 5, ArrowDown: level - 5, ArrowLeft: level - 5, Home: 0, End: 100 }[e.key];
+        if (to === undefined || e.altKey || e.ctrlKey || e.metaKey || !D.state?.audio || D.state.audio.canControl === false) return;
+        e.preventDefault(); e.stopPropagation(); // the arrows turn the page elsewhere
+        setLevel(Math.max(0, Math.min(100, to)));
+      });
+    }
+    const showLook = (v) => {
+      bar.style.setProperty('--v', v + '%');
+      bar.setAttribute('aria-valuenow', v);
+      bar.setAttribute('aria-orientation', knob || vertical() ? 'vertical' : 'horizontal');
+      if (!knob) return;
+      const arc = bar.querySelector('.vf-on');
+      arc.setAttribute('stroke-dasharray', v + ' 200');
+      arc.style.visibility = v > 0 ? '' : 'hidden'; // a round cap would leave a dot at 0
+      bar.querySelector('line').setAttribute('transform', `rotate(${v * 2.7 - 135})`);
+    };
     const paint = (v, muted) => {
       level = v;
       box.classList.toggle('vert', vertical());
-      fill.style[vertical() ? 'height' : 'width'] = v + '%';
-      fill.style[vertical() ? 'width' : 'height'] = '100%';
+      if (knob) box.classList.toggle('wide', box.clientWidth > box.clientHeight * 1.6);
+      if (look) showLook(v);
+      else {
+        fill.style[vertical() ? 'height' : 'width'] = v + '%';
+        fill.style[vertical() ? 'width' : 'height'] = '100%';
+      }
       pct.textContent = muted ? 'muted' : v + '%';
       box.classList.toggle('muted', !!muted);
     };
     const fromPointer = (e) => {
       if ((!D.state?.audio || D.state.audio.canControl === false)) return;
+      if (look) { // moves on from the present level: a touch, or a swipe that turns the page, never makes the sound jump
+        const up = knob || vertical(), pos = up ? -e.clientY : e.clientX;
+        if (e.type === 'pointerdown') { turn = { pos, level, moved: false }; return; }
+        if (!turn.moved && Math.abs(pos - turn.pos) <= 3) return;
+        turn.moved = true;
+        const track = bar.querySelector('.vf-t'), length = knob ? KNOB_TRAVEL : Math.max(40, up ? track.clientHeight : track.clientWidth);
+        const at = turn.level + (pos - turn.pos) / length * 100;
+        if (at < 0 || at > 100) Object.assign(turn, { pos, level: at < 0 ? 0 : 100 }); // turning back works at once
+        const v = Math.round(Math.max(0, Math.min(100, at)));
+        if (v !== level) setLevel(v);
+        return;
+      }
       const r = bar.getBoundingClientRect();
       const f = vertical() ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
-      const v = Math.round(Math.max(0, Math.min(1, f)) * 100);
+      setLevel(Math.round(Math.max(0, Math.min(1, f)) * 100));
+    };
+    const setLevel = (v) => {
       paint(v, false);
       clearTimeout(timer);
       timer = setTimeout(() => api('/volume?level=' + v, 'POST').catch(() => {}), 80);
@@ -3194,7 +3245,7 @@ W.volume = {
       box.classList.toggle('unavailable', (!a || a.canControl === false));
       mute.disabled = down.disabled = up.disabled = (!a || a.canControl === false);
       if (a && !dragging) paint(a.volume, a.muted);
-      else if (!a) { pct.textContent = 'n/a'; fill.style.width = fill.style.height = '0'; }
+      else if (!a) { pct.textContent = 'n/a'; if (look) showLook(0); else fill.style.width = fill.style.height = '0'; }
     } };
   },
 };
