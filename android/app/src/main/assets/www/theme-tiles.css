@@ -105,7 +105,6 @@ html[data-theme="tiles"] .cl-i.done .cl-box { background: var(--accent); border-
 
 /* ---------- calendar and page dots ---------- */
 html[data-theme="tiles"] .cal-d.today { border-radius: var(--tl-in); background: var(--tl-accent); color: var(--tl-on-accent); }
-html[data-theme="tiles"] #dots .dot { box-shadow: none; }
 html[data-theme="tiles"] #dots i.on { background: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
