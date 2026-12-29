@@ -3855,14 +3855,12 @@ function glideCards(before) {
   }
   // the first frame of a new layout takes a slow phone 150 ms, most of the way: the cards wait at their old places for it
   for (const g of glides) g.pause();
-  if (glides.length) requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (pages[curPage]?.id !== before.page) { stopGlides(); return; } // swiped away meanwhile
-    for (const g of glides) if (g.playState === 'paused') g.play();
-  }));
+  if (glides.length) requestAnimationFrame(() => requestAnimationFrame(() => { for (const g of glides) if (g.playState === 'paused') g.play(); }));
 }
 
-export function buildLayout() {
-  const before = cardPlaces();
+/** still: the first settings of a computer, which replace the cached ones, put the cards in place without gliding. */
+export function buildLayout(still = false) {
+  const places = cardPlaces(), before = still ? null : places;
   const theme = applyTheme();
   const enabled = (cfg.pages || []).filter((p) => p.enabled !== false && Array.isArray(p.widgets));
   const ordered = orderPages(enabled.length ? enabled : FALLBACK_PAGES);
@@ -3879,7 +3877,7 @@ export function buildLayout() {
   // WorkBuddy switches that decide whether the sessions widget builds its light.
   const frame = JSON.stringify([next.map((p) => ({ ...p, widgets: null })), cfg.display?.theme, cfg.homeAssistant?.url, cfg.display?.showSeconds, cfg.display?.hour12, h12, cfg.display?.appearance, cfg.display?.pageEdgesCutout === true, cfg.workBuddy?.sessions, cfg.workBuddy?.showProgress, cfg.plugins, viewport.cols, viewport.rows, designed.cols, designed.rows, portrait, I18n?.getLang()]);
   const key = frame + JSON.stringify([next.map((p) => p.widgets), cfg.shortcuts]);
-  if (key === layoutKey) { if (noGlides()) stopGlides(); repaintWidgets(theme); cardEditCheck(); return; }
+  if (key === layoutKey) { if (!places || noGlides()) stopGlides(); repaintWidgets(theme); cardEditCheck(); return; }
   const sameFrame = !!layoutKey && frame === frameKey;
   layoutKey = key;
   frameKey = frame;
@@ -4940,6 +4938,7 @@ export function onScroll() {
   if (prev >= 0) leaveFullscreenPage(pager.children[prev], pager.children[p]);
   closeDiscordMore();
   if (prev >= 0 && prev !== p) mirrorOpen = null; // LCD image retention counts from here
+  if (prev >= 0) stopGlides(); // nobody sees them any more
   curPage = p;
   // a smooth goPage() over several pages passes the ones between: they are still its move, until it lands or runs out
   const going = !!goingTo && Date.now() < goingTo.until;
@@ -6513,7 +6512,7 @@ export async function loadConfig() {
       if (JSON.stringify(previousCharge) !== JSON.stringify(cfg.charge)) refreshBatteryReminder?.();
       if (changed) {
         nightBeforeBuild();
-        buildLayout();
+        buildLayout(first);
         // the card's first ask: at setOnline nothing was mounted yet to gate on (this config is what mounts
         // the widgets), so a page showing the widget asks from here instead of waiting for the 30 s tick
         if (anyNeeds('llamaswap')) loadLlamaSwap();
