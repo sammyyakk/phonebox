@@ -99,7 +99,7 @@ html[data-theme="tiles"] .w-volume .pomo-btns button { pointer-events: auto; }
 html[data-theme="tiles"] .w-volume .vb-row { justify-content: flex-end; }
 html[data-theme="tiles"] .w-volume .vb,
 html[data-theme="tiles"] .w-volume.vert .vb {
-  position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; border-radius: 0; background: none;
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; align-self: stretch; border-radius: 0; background: none;
 }
 html[data-theme="tiles"] .vb i {
   border-radius: 0; border-right: 2px solid var(--accent);
@@ -108,19 +108,34 @@ html[data-theme="tiles"] .vb i {
 html[data-theme="tiles"] .w-volume.vert .vb i { border-right: 0; border-top: 2px solid var(--accent); }
 html[data-theme="tiles"] .w-volume.muted .vb i { border-color: var(--line); }
 
+/* too narrow for three buttons: the tile itself goes up and down */
+@container (max-width: 110px) { html[data-theme="tiles"] .w-volume .pomo-btns button + button { display: none; } }
+
 /* ---------- other sliders and progress bars ---------- */
+/* a broad bar with a bright edge where the level ends; the thumb is that edge. Thick sliders (Settings) keeps its own. */
 html[data-theme="tiles"] body:not(.thick-sliders) input[type=range]::-webkit-slider-runnable-track {
-  height: 8px; border-radius: 4px;
-  background: linear-gradient(to right, var(--tl-level) var(--p, 50%), var(--line) var(--p, 50%));
+  height: 22px; border-radius: var(--tl-in);
+  background: linear-gradient(to right, var(--widget-slider-fill, var(--tl-level)) var(--p, 50%), var(--widget-slider-track, var(--line)) var(--p, 50%));
 }
-html[data-theme="tiles"] body:not(.thick-sliders) input[type=range]::-webkit-slider-thumb { margin-top: -4px; box-shadow: none; }
+html[data-theme="tiles"] body:not(.thick-sliders) input[type=range]::-webkit-slider-thumb {
+  width: 4px; height: 22px; margin: 0; border: 0; border-radius: 2px; background: var(--widget-slider-thumb, var(--accent)); box-shadow: none;
+}
 html[data-theme="tiles"] body:not(.thick-sliders) input.lt-range::-webkit-slider-runnable-track { background: var(--lt-track); }
-html[data-theme="tiles"] body:not(.thick-sliders) input.lt-range::-webkit-slider-thumb { margin-top: -7px; }
+html[data-theme="tiles"] body:not(.thick-sliders) input.lt-range::-webkit-slider-thumb { width: 6px; background: #fff; box-shadow: 0 0 0 2px var(--card); }
+html[data-theme="tiles"] body:not(.thick-sliders) .deck-vertical input.deck-slider::-webkit-slider-runnable-track,
+html[data-theme="tiles"] body:not(.thick-sliders) .deck-eq-band input.deck-slider::-webkit-slider-runnable-track,
+html[data-theme="tiles"] body:not(.thick-sliders) input.deck-mic-big-slider::-webkit-slider-runnable-track {
+  width: 22px; height: 100%;
+  background: linear-gradient(to top, var(--widget-slider-fill, var(--tl-level)) var(--p, 50%), var(--widget-slider-track, var(--line)) var(--p, 50%));
+}
+html[data-theme="tiles"] body:not(.thick-sliders) .deck-vertical input.deck-slider::-webkit-slider-thumb,
+html[data-theme="tiles"] body:not(.thick-sliders) .deck-eq-band input.deck-slider::-webkit-slider-thumb,
+html[data-theme="tiles"] body:not(.thick-sliders) input.deck-mic-big-slider::-webkit-slider-thumb { width: 22px; height: 4px; margin: 0; }
 html[data-theme="tiles"] .bar::before { background: var(--line); }
 html[data-theme="tiles"] .bar .fill,
 html[data-theme="tiles"] .bar .fill::after { background: var(--tl-level); }
 html[data-theme="tiles"] .w:not([data-widget-sliders]) { --widget-slider-solid: var(--text); }
-html[data-theme="tiles"] .w:not([data-widget-sliders]):not(.w-volume) { --widget-slider-fill: var(--tl-level); --widget-slider-track: var(--line); --widget-slider-thumb: var(--text); }
+html[data-theme="tiles"] .w:not([data-widget-sliders]):not(.w-volume) { --widget-slider-fill: var(--tl-level); --widget-slider-track: var(--line); --widget-slider-thumb: var(--accent); }
 
 /* ---------- dials ---------- */
 html[data-theme="tiles"] .g-dial .bg,
@@ -143,6 +158,15 @@ html[data-theme="tiles"] .pb,
 html[data-theme="tiles"] .lt-profile { border-color: transparent; background: var(--card-hi); }
 html[data-theme="tiles"] .dc-btn,
 html[data-theme="tiles"] .lt-profile { border-radius: var(--tl-in); }
+html[data-theme="tiles"] .deck-button,
+html[data-theme="tiles"] .deck-hold { border-color: transparent; border-radius: var(--tl-in); }
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-channel .deck-button:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-channel .deck-hold:not(_):not(_) { background: var(--line); }
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-button[aria-pressed="true"]:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-button.selected:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-button:active:not(_):not(_),
+html[data-theme="tiles"] .w:not([data-widget-controls]) .deck-hold.held:not(_):not(_) { background: var(--tl-accent); color: var(--tl-on-accent); }
+html[data-theme="tiles"] .deck-value { font-size: 15px; font-weight: 600; }
 html[data-theme="tiles"] .dc-member { background: var(--card-hi); }
 html[data-theme="tiles"] .lt-row.on .lt-switch { background: var(--tl-level); }
 html[data-theme="tiles"] .cl-i.done .cl-box { background: var(--accent); border-color: var(--accent); }
