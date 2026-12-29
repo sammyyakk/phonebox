@@ -34,16 +34,60 @@ html[data-theme="tiles"] .wx-temp { font-weight: 500; }
 html[data-theme="tiles"] .w-stat .t-val,
 html[data-theme="tiles"] .w-stat .t-sub { text-shadow: none; }
 
-/* ---------- keys: a flat tile, filled with the accent while on ---------- */
+/* ---------- keys: a flat tile, filled with the accent while on. The icon wears the key's colour (--k-ink, main.js).
+   Every key is its own size container, so the icon and the name follow the key. The name is a line of its own, and moves
+   beside the icon on a wide, low key. An icon size, a filled picture and the Icon style chosen in Settings still win. ---------- */
 html[data-theme="tiles"] .key {
   border: 0; border-radius: var(--tl-r); background: var(--card);
   transition: transform .12s var(--tl-ease), background .18s var(--tl-ease);
 }
-html[data-theme="tiles"] .key:active { transform: scale(.95); filter: none; background: var(--card-hi); }
-html[data-theme="tiles"] .key .k-label { font-size: 13px; color: var(--text); }
-html[data-theme="tiles"] .key.toggle::before { display: none; }
-html[data-theme="tiles"] .key.toggle.on { filter: none; background: var(--tl-accent); }
-html[data-theme="tiles"] .key.toggle.on .k-label { color: var(--tl-on-accent); }
+html[data-theme="tiles"] .key:not(.toggle):not(.k-cover)::before { display: none; } /* the frame old WebViews get (style.css) */
+html[data-theme="tiles"] .key:active { transform: scale(.95); filter: none; }
+html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover) {
+  container-type: size; flex-flow: row wrap; align-content: center; gap: 8px; padding: 6px;
+}
+html[data-theme="tiles"] .deck-grid { --k-lbl: 13px; }
+html[data-theme="tiles"] .key .k-icon { position: relative; color: var(--k-ink, var(--text)); }
+html[data-theme="tiles"] .key .k-icon .ico { margin: 0; }
+html[data-theme="tiles"] .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon { font-size: 30px; font-size: clamp(22px, min(38cqh, 40cqw), 44px); }
+html[data-theme="tiles"] .w-button .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon { font-size: 40px; font-size: clamp(22px, min(40cqh, 40cqw), 60px); }
+html[data-theme="tiles"] .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon.k-icon-img img { width: 1em; height: 1em; }
+html[data-theme="tiles"] .key .k-label { position: relative; font-size: 13px; line-height: 1.2; color: var(--text); }
+html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover) .k-label {
+  flex: 0 0 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+html[data-theme="tiles"] .key.k-nolabel .k-label { display: none !important; }
+html[data-theme="tiles"] .key.k-noicon .k-icon { display: none; }
+/* no room for both: the icon stays, and the name is still read out */
+@container (max-width: 63px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
+}
+@container (max-height: 63px) and (max-width: 83px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
+}
+@container (max-height: 63px) and (min-width: 84px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 40px); text-align: start; }
+}
+@container (min-aspect-ratio: 2 / 1) and (max-height: 130px) and (min-width: 110px) {
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 60px); font-size: 15px; text-align: start; }
+}
+html[data-theme="tiles"] .key.k-tile .k-tilebg { background: var(--k); box-shadow: none; }
+
+/* on: the accent fills the key. A key filled with a picture keeps its dot, the fill would not show there. */
+html[data-theme="tiles"] .key.toggle:not(.k-cover)::before { display: none; }
+html[data-theme="tiles"] .key.toggle.on { filter: none; }
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover) { background: var(--tl-accent); }
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover) .k-label,
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover) .k-icon { color: var(--tl-on-accent); }
+
+/* a key with a long press fills up while it is held */
+html[data-theme="tiles"] .k-hold {
+  display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none;
+  background: var(--accent); opacity: 0; transform: scaleY(0); transform-origin: 50% 100%;
+  transition: opacity .25s ease-out, transform 0s linear .25s;
+}
+html[data-theme="tiles"] .key.holding .k-hold { opacity: .34; transform: none; transition: opacity .1s linear .1s, transform .4s linear .1s; }
 
 /* ---------- volume: the whole tile is the slider. A slider colour of the widget's own (Appearance) still wins. ---------- */
 html[data-theme="tiles"] .w-volume:not([data-widget-sliders]) { --widget-slider-fill: var(--tl-fill); --widget-slider-track: transparent; }
@@ -108,5 +152,5 @@ html[data-theme="tiles"] .cal-d.today { border-radius: var(--tl-in); background:
 html[data-theme="tiles"] #dots i.on { background: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme="tiles"] .key, html[data-theme="tiles"] .vb i { transition: none; }
+  html[data-theme="tiles"] .key, html[data-theme="tiles"] .vb i, html[data-theme="tiles"] .k-hold { transition: none; }
 }
