@@ -6,7 +6,7 @@ import { W, widgetDef, typeClass } from './registry.js';
 import './appearance.js';
 import { depthMotion } from './theme-depth.js';
 import { setLiquidGlassMotion } from './theme-liquid-glass.js';
-import { TILES_ACCENT, tileInk, tilesPalette, wearPalette } from './theme-engine.js';
+import { TILES_ACCENT, sunIsUp, tileInk, tilesPalette, wearPalette } from './theme-engine.js';
 import { refreshAccess, startBrowserPanel } from './browser.js';
 import { cardEditActive, cardEditCheck, cardEditRebuilt, exitCardEdit, startCardEdit } from './card-edit.js';
 import './tones.js';
@@ -6087,6 +6087,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) undi
 const fireworks = newYearFireworks({ store, canShow: () => !PREVIEW && cfg.display?.newYearShow !== false && !nightOn && !eInk
   && !reducedMotion.matches && !idle() });
 
+let sunMinute = -1; // the Tiles theme by the sun is checked once a minute
 export function tick() {
   if (lastHour12 !== null && hour12() !== lastHour12) { buildLayout(); renderRulesBtn(); }
   const now = wallNow();
@@ -6106,6 +6107,7 @@ export function tick() {
     else { navQueue.push({ kind: 'home', at: Date.now(), priority: -1 }); pump(); }
   }
   applyBurnIn();
+  if (now.getMinutes() !== sunMinute) { sunMinute = now.getMinutes(); if (cfg.display?.themeMode === 'sun') systemThemeChanged(); }
   fireworks(now);
   document.body.classList.toggle('controls-top', cfg.display?.controlsTop === true && !controlsSide());
   applyPageBar();
@@ -6266,7 +6268,7 @@ function systemIsLight() {
 }
 // Repaints in place: the widgets keep their state, only the colours they hold are read again.
 let paintedTheme = null; // the palette the mounted widgets were drawn with
-const paintOf = (theme) => theme + (highContrast() ? ' high-contrast' : '') + (theme === 'tiles' ? ' ' + tilesWorn.accent : '');
+const paintOf = (theme) => theme + (highContrast() ? ' high-contrast' : '') + (theme === 'tiles' ? ' ' + tilesWorn.accent + tilesWorn.light : '');
 function repaintWidgets(theme) {
   if (paintOf(theme) === paintedTheme) return;
   paintedTheme = paintOf(theme);
@@ -6276,10 +6278,17 @@ function repaintWidgets(theme) {
     try { m.inst.theme?.(); } catch (e) { console.warn(m.ctx.w.type, e); }
     m.dirty = true; // pages out of view redraw when they come into view
   }
+  document.querySelectorAll('.key[data-id]').forEach((b) => { // their icon colours are fitted to the surface
+    const s = (cfg.shortcuts || []).find((x) => x.id === (b.dataset.face || b.dataset.id));
+    if (s) dressKey(b, s);
+  });
   setActive();
 }
 function systemThemeChanged() {
-  if (cfg.display?.theme !== 'system') return;
+  const tiles = cfg.display?.theme === 'tiles' && ['system', 'sun'].includes(cfg.display.themeMode);
+  if (cfg.display?.theme !== 'system' && !tiles) return;
+  if (tiles && tilesWorn && tilesLight() === !!tilesWorn.light) return;
+  if (tiles) { applyDisplay(); repaintWidgets('tiles'); return; }
   const before = document.body.dataset.theme, name = applyTheme();
   // the album art colours are fitted to the theme's text colour: work them out again for the new one
   if (name !== before) { tintBoundsOf = null; setAlbumArt(currentArtImg); }
@@ -6291,11 +6300,22 @@ if (lightQuery?.addEventListener) lightQuery.addEventListener('change', systemTh
 // The Tiles theme works all its colours out from the accent (theme-engine.js). They go on before the widgets are built,
 // which read them once; the readable shade is what the rest of the panel calls the accent.
 let tilesWorn = null;
+// The White theme's rules for light surfaces apply to light tiles too: <body> says white, <html> says tiles.
+function tilesLight() {
+  const mode = cfg.display?.themeMode;
+  if (mode === 'light') return true;
+  if (mode === 'system') return systemIsLight();
+  if (mode !== 'sun') return false;
+  const { lat, lon } = cfg.weather || {}, hour = wallNow().getHours();
+  return Number.isFinite(lat) && Number.isFinite(lon) ? sunIsUp(clockNow(), lat, lon) : hour >= 7 && hour < 19;
+}
 function wearTiles(on) {
   const own = cfg.display?.accent;
   const picked = hexToRgb(own) && own.toLowerCase() !== '#2dd4bf' ? '#' + own.replace('#', '') : TILES_ACCENT;
-  tilesWorn = on ? tilesPalette(picked) : null;
-  wearPalette(document.documentElement, tilesWorn);
+  tilesWorn = on ? tilesPalette(picked, tilesLight()) : null;
+  // on <body> as well, where the White theme sets its own
+  for (const el of [document.documentElement, document.body]) wearPalette(el, tilesWorn);
+  if (tilesWorn?.light) document.body.dataset.theme = 'white';
   if (on) document.documentElement.style.setProperty('--accent', `rgb(${hexToRgb(tilesWorn.accentHi)})`);
 }
 

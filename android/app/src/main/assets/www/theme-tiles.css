@@ -1,7 +1,8 @@
 /* Tiles theme (Settings › Display › Theme): flat tiles in one colour family, no outlines, no glow. Every colour comes from
    the accent and is set on <html> by theme-engine.js; this file holds only the shapes. Adapted from an MIT-licensed
    stylesheet: THIRD-PARTY-NOTICES.txt. The selectors sit on <html> as in theme-depth.css, and target Chromium 80. */
-html[data-theme="tiles"] {
+html[data-theme="tiles"],
+html[data-theme="tiles"] body {
   --card-alpha: 1;
   --tl-r: 14px;
   /* a row inside a tile: the tile's corner less its padding, never under half of it */
@@ -12,6 +13,7 @@ html[data-theme="tiles"] {
   --ping: var(--accent); --gpupower: var(--accent); --gpuclock: var(--accent); --cpupower: var(--accent);
   --ok: #8fbf8a; --warn: #e0b45c; --err: #ef8a7d;
 }
+html[data-theme="tiles"] body[data-theme="white"] { --ok: #2f7a3a; --warn: #855800; --err: #a8362b; }
 html[data-theme="tiles"] body::before { display: none; }
 
 /* ---------- tiles ---------- */
@@ -37,8 +39,9 @@ html[data-theme="tiles"] .w-stat .t-sub { text-shadow: none; }
 /* ---------- keys: a flat tile, filled with the accent while on. The icon wears the key's colour (--k-ink, main.js).
    Every key is its own size container, so the icon and the name follow the key. The name is a line of its own, and moves
    beside the icon on a wide, low key. An icon size, a filled picture and the Icon style chosen in Settings still win. ---------- */
+html[data-theme="tiles"] .key:not(.k-cover):not(#_) { background: var(--card); } /* the id: the White theme's own rule has one */
 html[data-theme="tiles"] .key {
-  border: 0; border-radius: var(--tl-r); background: var(--card);
+  border: 0; border-radius: var(--tl-r);
   transition: transform .12s var(--tl-ease), background .18s var(--tl-ease);
 }
 html[data-theme="tiles"] .key:not(.toggle):not(.k-cover)::before { display: none; } /* the frame old WebViews get (style.css) */
@@ -54,11 +57,13 @@ html[data-theme="tiles"] .w-button .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-m
 html[data-theme="tiles"] .key:not(.k-isz-m):not(.k-isz-l):not(.k-isz-max) .k-icon.k-icon-img img { width: 1em; height: 1em; }
 html[data-theme="tiles"] .key .k-label { position: relative; font-size: 13px; line-height: 1.2; color: var(--text); }
 html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover) .k-label {
-  flex: 0 0 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  flex: 0 0 100%; max-width: 100%; white-space: normal; overflow-wrap: normal; text-overflow: ellipsis;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 html[data-theme="tiles"] .key.k-nolabel .k-label { display: none !important; }
 html[data-theme="tiles"] .key.k-noicon .k-icon { display: none; }
+/* a name alone on a narrow key: smaller before it is cut */
+@container (max-width: 63px) { html[data-theme="tiles"] .key.k-noicon .k-label { font-size: 11px; } }
 /* no room for both: the icon stays, and the name is still read out */
 @container (max-width: 63px) {
   html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
@@ -67,7 +72,7 @@ html[data-theme="tiles"] .key.k-noicon .k-icon { display: none; }
   html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { position: absolute; width: 1px; height: 1px; clip: rect(0 0 0 0); }
 }
 @container (max-height: 63px) and (min-width: 84px) {
-  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 40px); text-align: start; }
+  html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 34px); display: block; white-space: nowrap; text-align: start; }
 }
 @container (min-aspect-ratio: 2 / 1) and (max-height: 130px) and (min-width: 110px) {
   html[data-theme="tiles"] .key:not(.k-isz-max):not(.k-cover):not(.k-noicon) .k-label { flex: 0 1 auto; max-width: calc(100% - 60px); font-size: 15px; text-align: start; }
@@ -77,8 +82,8 @@ html[data-theme="tiles"] .key.k-tile .k-tilebg { background: var(--k); box-shado
 /* on: the accent fills the key. A key filled with a picture keeps its dot, the fill would not show there. */
 html[data-theme="tiles"] .key.toggle:not(.k-cover)::before { display: none; }
 html[data-theme="tiles"] .key.toggle.on { filter: none; }
-html[data-theme="tiles"] .key.toggle.on:not(.k-cover) { background: var(--tl-accent); }
-html[data-theme="tiles"] .key.toggle.on:not(.k-cover) .k-label,
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover):not(#_) { background: var(--tl-accent); }
+html[data-theme="tiles"] .key.toggle.on:not(.k-cover):not(._) .k-label,
 html[data-theme="tiles"] .key.toggle.on:not(.k-cover) .k-icon { color: var(--tl-on-accent); }
 
 /* a key with a long press fills up while it is held */
@@ -137,6 +142,11 @@ html[data-theme="tiles"] .bar .fill::after { background: var(--tl-level); }
 html[data-theme="tiles"] .w:not([data-widget-sliders]) { --widget-slider-solid: var(--text); }
 html[data-theme="tiles"] .w:not([data-widget-sliders]):not(.w-volume) { --widget-slider-fill: var(--tl-level); --widget-slider-track: var(--line); --widget-slider-thumb: var(--accent); }
 
+html[data-theme="tiles"] body[data-theme="white"] .track,
+html[data-theme="tiles"] body[data-theme="white"] .w-media .bar::before,
+html[data-theme="tiles"] body[data-theme="white"] .deck-meter { background: var(--line); }
+html[data-theme="tiles"] body[data-theme="white"] .track i { background: var(--tl-level); }
+
 /* ---------- dials ---------- */
 html[data-theme="tiles"] .g-dial .bg,
 html[data-theme="tiles"] .q-dial .bg { stroke: var(--line); }
@@ -151,7 +161,7 @@ html[data-theme="tiles"] .cl-i,
 html[data-theme="tiles"] .deck-channel { border-color: transparent; border-radius: var(--tl-in); background: var(--card-hi); }
 html[data-theme="tiles"] .sess.waiting { background: var(--tl-accent); }
 html[data-theme="tiles"] .sess.waiting,
-html[data-theme="tiles"] .sess.waiting * { color: var(--tl-on-accent); }
+html[data-theme="tiles"] .sess.waiting *:not(#_) { color: var(--tl-on-accent); }
 html[data-theme="tiles"] .sess .st { box-shadow: none; }
 html[data-theme="tiles"] .dc-btn,
 html[data-theme="tiles"] .pb,
