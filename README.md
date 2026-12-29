@@ -1,3 +1,5 @@
+> This is `next`, a personal branch that runs ahead of [PhoneBox](https://github.com/ersinkoc/phonebox). For the released app, use the original repository.
+
 <p align="center"><img src="agent/PhoneBox.Agent/phonebox.ico" width="72" alt="PhoneBox icon"></p>
 
 <h1 align="center">PhoneBox</h1>
