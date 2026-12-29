@@ -7,6 +7,7 @@ import './appearance.js';
 import { depthMotion } from './theme-depth.js';
 import { setLiquidGlassMotion } from './theme-liquid-glass.js';
 import { TILES_ACCENT, sunIsUp, tileInk, tilesPalette, wearPalette } from './theme-engine.js';
+import { setLiquidGlassScene } from './liquid-glass-scene.js';
 import { refreshAccess, startBrowserPanel } from './browser.js';
 import { cardEditActive, cardEditCheck, cardEditRebuilt, exitCardEdit, startCardEdit } from './card-edit.js';
 import './tones.js';
@@ -6380,6 +6381,7 @@ export function applyDisplay() {
   if (before !== DEFAULT_AMBIENT || beforeTint !== artTint || !artTint) setAmbient(artTint ? currentArtColor : null);
   setAlbumArt(currentArtImg); // the level or the theme (its text colour) may have changed
   applyWallpaper(d.wallpaper);
+  setLiquidGlassScene(theme === 'liquid-glass'); // after the e-ink, wallpaper and album art classes that take its place
   applyCustomFont();
   const fill = d.widgetFill ?? 100;
   document.body.style.setProperty('--global-tile-fill', String(Math.max(0, Math.min(100, fill)) / 100));
