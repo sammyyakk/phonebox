@@ -147,6 +147,8 @@ html[data-theme="tiles"] body[data-theme="white"] .w-media .bar::before,
 html[data-theme="tiles"] body[data-theme="white"] .deck-meter { background: var(--line); }
 html[data-theme="tiles"] body[data-theme="white"] .track i { background: var(--tl-level); }
 
+html[data-theme="tiles"] .media-look-cover { --tl-level: #fff; } /* over a cover the sliders are white, like its text */
+
 /* ---------- dials ---------- */
 html[data-theme="tiles"] .g-dial .bg,
 html[data-theme="tiles"] .q-dial .bg { stroke: var(--line); }
