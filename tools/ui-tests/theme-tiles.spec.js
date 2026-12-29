@@ -216,3 +216,13 @@ test('Settings shows Dark while the settings file has no side yet', async ({ pag
   await page.locator('select[data-bind="display.theme"]').selectOption('tiles');
   await expect(page.locator('#themeMode')).toHaveValue('dark');
 });
+
+test('light tiles: the name on a key filled with a picture stays white, on or off', async ({ page }) => {
+  await showKeys(page, 'tiles', { themeMode: 'light' });
+  const key = page.locator('.w-button .key').nth(1);
+  const color = () => key.evaluate((el) => { el.classList.add('k-cover'); return getComputedStyle(el.querySelector('.k-label')).color; });
+  expect(await color()).toBe('rgb(255, 255, 255)');
+  await key.evaluate((el) => el.classList.add('on'));
+  expect(await color()).toBe('rgb(255, 255, 255)');
+});
+
