@@ -185,6 +185,34 @@ html[data-theme="tiles"] .cl-i.done .cl-box { background: var(--accent); border-
 html[data-theme="tiles"] .cal-d.today { border-radius: var(--tl-in); background: var(--tl-accent); color: var(--tl-on-accent); }
 html[data-theme="tiles"] #dots i.on { background: var(--accent); }
 
+/* ---------- the page bar as a rail: icon buttons on a strip of its own. A page without an icon keeps its name. ---------- */
+html[data-theme="tiles"] #dots.pagebar { border: 0; background: var(--tl-shell); border-radius: var(--tl-r); }
+html[data-theme="tiles"] #dots.pagebar .dot {
+  border-radius: 12px; color: var(--muted);
+  transition: background .18s var(--tl-ease), color .18s var(--tl-ease), transform .12s var(--tl-ease);
+}
+html[data-theme="tiles"] #dots.pagebar:not(.pb-vertical) .dot { height: 44px; }
+html[data-theme="tiles"] #dots.pagebar .dot:active { transform: scale(.94); }
+html[data-theme="tiles"] #dots.pagebar .dot.on { background: var(--tl-accent); color: var(--tl-on-accent); }
+html[data-theme="tiles"] #dots.pagebar.pb-vertical { gap: 8px; padding: 8px; }
+html[data-theme="tiles"] #dots.pagebar.pb-vertical .dot { flex: none; width: 44px; height: 44px; padding: 0; }
+html[data-theme="tiles"] #dots.pagebar.pb-vertical .dot-ic + .dot-nm { display: none; }
+html[data-theme="tiles"] #dots.pagebar.pb-vertical .dot-nm { max-width: 42px; }
+html[data-theme="tiles"] #dots.pagebar.pb-vertical .page-all,
+html[data-theme="tiles"] #dots.pagebar.pb-vertical .page-pause { flex: none; width: 44px; min-height: 36px; margin: 0; border-radius: 12px; }
+html[data-theme="tiles"] #dots.pagebar.pb-vertical .page-all { margin-top: auto; }
+/* always shown: it runs the height of the screen, and takes the camera strip on its side so the page need not */
+html[data-theme="tiles"] body.pagebar-docked { --pb-h: 60px; --pb-w: 60px; }
+html[data-theme="tiles"] body.pagebar-docked.pagebar-left { --pb-w: calc(60px + env(safe-area-inset-left)); }
+html[data-theme="tiles"] body.pagebar-docked.pagebar-right { --pb-w: calc(60px + env(safe-area-inset-right)); }
+html[data-theme="tiles"] body.pagebar-docked.pagebar-left .page { --pad-l: 10px; }
+html[data-theme="tiles"] body.pagebar-docked.pagebar-right .page { --pad-r: 10px; }
+html[data-theme="tiles"] body.pagebar-docked #dots.pagebar { border-radius: 0; }
+html[data-theme="tiles"] body.pagebar-docked #dots.pagebar.pb-vertical { justify-content: flex-start; scrollbar-width: none; }
+html[data-theme="tiles"] body.pagebar-docked #dots.pagebar.pb-vertical::-webkit-scrollbar { display: none; }
+html[data-theme="tiles"] body.pagebar-docked.pagebar-left #dots.pagebar.pb-vertical { padding-left: calc(8px + env(safe-area-inset-left)); }
+html[data-theme="tiles"] body.pagebar-docked.pagebar-right #dots.pagebar.pb-vertical { padding-right: calc(8px + env(safe-area-inset-right)); }
+
 @media (prefers-reduced-motion: reduce) {
   html[data-theme="tiles"] .key, html[data-theme="tiles"] .vb i, html[data-theme="tiles"] .k-hold { transition: none; }
 }
