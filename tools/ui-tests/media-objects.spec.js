@@ -1,0 +1,103 @@
+// The Now playing widget's looks from media-looks.css: objects around the cover, and other grounds.
+const { test, expect } = require('@playwright/test');
+
+const LOOKS = ['vinyl', 'sleeve', 'ring', 'cassette', 'photo', 'ambient', 'poster', 'ticket'];
+async function open(page, look, w = 6, h = 3, { display = {}, options = {}, dir = '' } = {}) {
+  await page.setViewportSize({ width: 900, height: 420 });
+  await page.goto('/panel/style.css');
+  await page.evaluate((config) => { localStorage.clear(); localStorage.setItem('pb-demo-config', JSON.stringify(config)); }, {
+    night: { enabled: false }, rules: [], display: { idleReturnSec: 0, ...display },
+    pages: [{ id: 'p', title: 'P', enabled: true, widgets: [{ id: 'w0', type: 'media', x: 0, y: 0, w, h, options: { look, ...options } }] },
+      { id: 'q', title: 'Q', enabled: true, widgets: [{ id: 'n', type: 'note', x: 0, y: 0, w: 4, h: 3, options: { text: 'N' } }] }] });
+  await page.goto('/panel/');
+  await expect(page.locator('[data-wid="w0"] .m-title')).toHaveText('Midnight Circuit');
+  if (dir) await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  return page.locator('[data-wid="w0"]');
+}
+
+for (const look of LOOKS) for (const dir of ['ltr', 'rtl']) test(`${look}, ${dir}: title, buttons and cover are inside the card and apart, at every size`, async ({ page }) => {
+  test.slow();
+  for (const [w, h] of [[4, 2], [6, 2], [6, 3], [3, 3], [3, 6], [12, 6], [4, 6]]) {
+    const card = await open(page, look, w, h, { dir });
+    const wrong = await card.evaluate((el) => {
+      const room = el.getBoundingClientRect(), rect = (e) => e.getBoundingClientRect(), out = [];
+      const range = document.createRange(); range.selectNodeContents(el.querySelector('.m-title'));
+      const parts = { play: rect(el.querySelector('[data-media=playpause]')), next: rect(el.querySelector('[data-media=next]')) };
+      if (el.querySelector('.m-top').offsetWidth) { parts.title = range.getBoundingClientRect(); parts.artist = rect(el.querySelector('.m-artist')); } // a very low card is buttons only, whatever the look
+      const art = el.querySelector('.art-wrap');
+      if (art.offsetWidth) parts.cover = rect(art);
+      if (el.querySelector('.m-progress').offsetWidth) parts.bar = rect(el.querySelector('.bar'));
+      for (const [name, r] of Object.entries(parts)) if (!r.width || r.left < room.left - 1 || r.right > room.right + 1 || r.top < room.top - 1 || r.bottom > room.bottom + 1) out.push(name + ' outside');
+      const names = Object.keys(parts);
+      for (const a of names) for (const b of names) if (a < b && parts[a].left < parts[b].right - 1 && parts[a].right > parts[b].left + 1 && parts[a].top < parts[b].bottom - 1 && parts[a].bottom > parts[b].top + 1) out.push(`${a} over ${b}`);
+      return out;
+    });
+    expect(wrong, `${w} by ${h}`).toEqual([]);
+  }
+});
+
+test('an upright ticket has its stub on top, a wide one on the right', async ({ page }) => {
+  let card = await open(page, 'ticket', 3, 6);
+  const at = async () => [await card.locator('.art-wrap').boundingBox(), await card.locator('.m-title').boundingBox()];
+  let [art, title] = await at();
+  expect(art.y + art.height).toBeLessThan(title.y);
+  card = await open(page, 'ticket', 6, 3);
+  [art, title] = await at();
+  expect(art.x).toBeGreaterThan(title.x + title.width - 1);
+});
+
+const running = (card, part) => card.locator(part).first().evaluate((el) => getComputedStyle(el).animationPlayState + ' ' + getComputedStyle(el).animationName);
+for (const [look, part] of [['vinyl', '.art'], ['cassette', '.m-tape i']]) test(`${look}: it turns only while the song plays and the page is in view`, async ({ page }) => {
+  const card = await open(page, look);
+  await expect(card).toHaveClass(/\bplaying\b/);
+  await expect.poll(() => running(card, part)).toBe('running media-turn');
+  await page.evaluate(async () => { (await import('/panel/main.js')).goPage(1, true); });
+  await expect.poll(() => running(card, part)).toBe('paused media-turn');
+  await page.evaluate(async () => { (await import('/panel/main.js')).goPage(0, true); });
+  await expect.poll(() => running(card, part)).toBe('running media-turn');
+  await card.evaluate((el) => el.classList.remove('playing'));
+  expect(await running(card, part)).toBe('paused media-turn');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await running(card, part)).toContain('none');
+});
+
+test('ring: it shows how far the song is', async ({ page }) => {
+  const card = await open(page, 'ring');
+  await expect.poll(() => card.evaluate((el) => {
+    const at = Number(el.querySelector('.art-wrap').style.getPropertyValue('--at')), bar = parseFloat(el.querySelector('.fill').style.width) / 100;
+    return at > 0 && Math.abs(at - bar) < 0.004;
+  })).toBe(true);
+});
+
+for (const accent of ['#2dd4bf', '#1e3a8a', '#facc15', '#7f1d1d']) test(`poster: its text reads on ${accent}`, async ({ page }) => {
+  const card = await open(page, 'poster', 6, 3, { display: { accent } });
+  const ratio = await card.evaluate((el) => {
+    const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const [a, b] = [lum(getComputedStyle(el).backgroundColor), lum(getComputedStyle(el.querySelector('.m-artist')).color)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test('blurred cover: the ground is dark enough for its text, and stays out on e-ink', async ({ page }) => {
+  const card = await open(page, 'ambient');
+  const ground = card.locator('.m-ground');
+  const lightest = () => ground.evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let top = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) top = Math.max(top, d[i], d[i + 1], d[i + 2]);
+    return top;
+  });
+  await expect.poll(lightest).toBeGreaterThan(20);
+  expect(await lightest()).toBeLessThan(100);
+  await page.evaluate(() => document.body.classList.add('e-ink'));
+  await expect(ground).toBeHidden();
+});
+
+for (const theme of ['default', 'white', 'tiles']) for (const look of ['ambient', 'poster', 'ticket']) test(`${look}, ${theme}: the song's bar is drawn in the text colour`, async ({ page }) => {
+  const card = await open(page, look, 6, 3, { display: { theme, themeMode: 'light' } });
+  const [bar, text] = await card.evaluate((el) => {
+    const s = getComputedStyle(el.querySelector('.fill'));
+    return [s.backgroundColor + s.backgroundImage, getComputedStyle(el).color];
+  });
+  expect(bar).toContain(text);
+});
