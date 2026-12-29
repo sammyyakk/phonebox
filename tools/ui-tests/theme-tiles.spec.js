@@ -18,19 +18,19 @@ async function show(page, display = {}) {
 }
 const root = (page, name) => page.evaluate((name) => document.documentElement.style.getPropertyValue(name), name);
 
-test('text stays readable whatever the accent', async ({ page }) => {
+for (const light of [false, true]) test(`text stays readable whatever the accent: ${light ? 'light' : 'dark'}`, async ({ page }) => {
   await page.goto('/panel/style.css');
-  const low = await page.evaluate(async () => {
+  const low = await page.evaluate(async (light) => {
     const { tilesPalette, contrast } = await import('/panel/theme-engine.js');
     const steps = ['00', '40', '80', 'c0', 'ff'], bad = [];
     for (const r of steps) for (const g of steps) for (const b of steps) {
-      const p = tilesPalette('#' + r + g + b);
+      const p = tilesPalette('#' + r + g + b, light);
       const need = [['text', 'tile', 7], ['text', 'raise', 7], ['muted', 'tile', 4.5], ['muted', 'raise', 4.5], ['dim', 'tile', 4.5],
         ['accentHi', 'tile', 4.5], ['accentHi', 'raise', 4.5], ['onAccent', 'accent', 4.5], ['text', 'fill', 4.5], ['level', 'tile', 3]];
       for (const [a, on, least] of need) if (contrast(p[a], p[on]) < least) bad.push(`#${r}${g}${b} ${a} on ${on}: ${contrast(p[a], p[on]).toFixed(2)}`);
     }
     return bad;
-  });
+  }, light);
   expect(low).toEqual([]);
 });
 
@@ -64,12 +64,12 @@ const KEYS = [
   { id: 'mute', label: 'Mute', icon: '🔇', color: '#f59e0b', toggle: true, cmd: 'builtin:keys' },
   { id: 'none', label: 'No icon', icon: '', color: '#f59e0b', cmd: 'builtin:keys' },
 ];
-async function showKeys(page, theme = 'tiles') {
+async function showKeys(page, theme = 'tiles', display = {}) {
   await page.setViewportSize({ width: 850, height: 410 });
   await page.goto('/panel/style.css');
   const at = (id, x, y, w, h) => ({ id: 'b' + x + y, type: 'button', x, y, w, h, options: { id } });
   await page.evaluate((config) => { localStorage.clear(); localStorage.setItem('pb-demo-config', JSON.stringify(config)); }, {
-    night: { enabled: false }, shortcuts: KEYS, display: { idleReturnSec: 0, theme },
+    night: { enabled: false }, shortcuts: KEYS, display: { idleReturnSec: 0, theme, ...display },
     pages: [{ id: 'a', title: 'A', widgets: [at('code', 0, 0, 3, 3), at('mute', 3, 0, 3, 3), at('none', 6, 0, 3, 3), at('code', 0, 3, 5, 1), at('code', 6, 3, 1, 1)] }],
   });
   await page.goto('/panel/');
@@ -124,4 +124,43 @@ test('an upright volume tile fills from the bottom, and a narrow one keeps only 
   await expect(page.locator('.w-volume .vb-v')).toHaveText(/^(49|50|51)%$/);
   await expect.poll(async () => Math.round((await page.locator('.w-volume .vb i').boundingBox()).height / tile.height * 10)).toBe(5);
   await expect(page.locator('.w-volume .pomo-btns button:visible')).toHaveCount(1);
+});
+
+test('the sun decides from the place alone, in the polar summer and winter too', async ({ page }) => {
+  await page.goto('/panel/style.css');
+  const up = await page.evaluate(async () => {
+    const { sunIsUp } = await import('/panel/theme-engine.js');
+    const at = (iso, lat, lon) => sunIsUp(Date.parse(iso), lat, lon);
+    return [
+      // London, 21 March 2026: up 06:02, down 18:14 UTC
+      at('2026-03-21T05:55Z', 51.5, -0.13), at('2026-03-21T06:10Z', 51.5, -0.13), at('2026-03-21T18:08Z', 51.5, -0.13), at('2026-03-21T18:22Z', 51.5, -0.13),
+      // Sydney at its noon and its midnight, Tromso at midsummer midnight and midwinter noon
+      at('2026-06-21T02:00Z', -33.87, 151.2), at('2026-06-21T14:00Z', -33.87, 151.2), at('2026-06-21T23:00Z', 69.65, 18.96), at('2026-12-21T11:00Z', 69.65, 18.96),
+    ];
+  });
+  expect(up).toEqual([false, true, true, false, true, false, true, false]);
+});
+
+test('light tiles: a key that is on keeps its fill, and the phone can switch sides while the page is open', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await showKeys(page, 'tiles', { themeMode: 'system' });
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'white');
+  const key = page.locator('.w-button .key').nth(1), paint = () => key.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const ink = () => page.locator('.w-button .key').first().evaluate((el) => el.style.getPropertyValue('--k-ink'));
+  const off = await paint(), lightInk = await ink();
+  await key.click();
+  await expect.poll(paint).not.toBe(off);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveAttribute('data-theme', 'tiles');
+  expect(await ink()).not.toBe(lightInk);
+});
+
+test('Settings offers light or dark for the Tiles theme only', async ({ page }) => {
+  await page.goto('/settings/#general');
+  const theme = page.locator('select[data-bind="display.theme"]'), side = page.locator('#themeModeField');
+  await theme.selectOption('graphite');
+  await expect(side).toHaveJSProperty('hidden', true);
+  await theme.selectOption('tiles');
+  await expect(side).toHaveJSProperty('hidden', false);
+  await expect(side.locator('option')).toHaveCount(4);
 });
