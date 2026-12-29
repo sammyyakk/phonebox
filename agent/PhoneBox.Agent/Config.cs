@@ -872,8 +872,12 @@ public sealed class DisplayConfig
     /// </summary>
     [JsonConverter(typeof(OptInBoolJsonConverter))]
     public bool PhoneCardEdit { get; set; }
-    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth, liquid-glass, umber, slate, paper or system (white in a light system theme, default in a dark one).</summary>
+    /// <summary>default, amoled, midnight, warm, graphite, white, instrument, terminal, neumorphism, depth, liquid-glass, umber, slate, paper, tiles or system (white in a light system theme, default in a dark one).</summary>
     public string Theme { get; set; } = "default";
+    /// <summary>The Tiles theme's side: "dark" (the default), "light", "system" (as the phone's own setting) or "sun" (light
+    /// while the sun is up at the weather location; the phone works it out, nothing is asked over the network).</summary>
+    [JsonConverter(typeof(LenientStringJsonConverter))]
+    public string ThemeMode { get; set; } = "dark";
     /// <summary>The panel's typeface (Settings › Display › Font): "system" (the default), "rounded", "serif" or "mono", each a
     /// stack of fonts the phone already has. An uploaded font (Custom font) still wins for a widget that chooses it.</summary>
     // a hand-edited number or object reads as "system" instead of stopping the whole file from loading
@@ -3010,6 +3014,7 @@ public sealed partial class ConfigStore(string path)
         c.Display.ToastBackground = c.Display.ToastBackground is { } background && HexColor().IsMatch(background) ? background.ToLowerInvariant() : "";
         c.Display.ToastTextColor = c.Display.ToastTextColor is { } textColor && HexColor().IsMatch(textColor) ? textColor.ToLowerInvariant() : "";
         c.Display.Theme = c.Display.Theme is "amoled" or "midnight" or "warm" or "graphite" or "white" or "instrument" or "terminal" or "neumorphism" or "depth" or "liquid-glass" or "umber" or "slate" or "paper" or "tiles" or "system" ? c.Display.Theme : "default";
+        c.Display.ThemeMode = c.Display.ThemeMode is "light" or "system" or "sun" ? c.Display.ThemeMode : "dark";
         c.Display.FontStyle = c.Display.FontStyle is "rounded" or "serif" or "mono" ? c.Display.FontStyle : "system";
         c.Display.Hour12 = Hour12JsonConverter.Normalize(c.Display.Hour12);
         c.Display.ArtTint = ArtTintJsonConverter.Normalize(c.Display.ArtTint);

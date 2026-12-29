@@ -2165,6 +2165,16 @@ public class DisplayThemeConfigTests
         Assert.Equal(expected, SavedDisplay(input).Theme);
 
     [Theory]
+    [InlineData("""{"display":{"themeMode":"light"}}""", "light")]
+    [InlineData("""{"display":{"themeMode":"system"}}""", "system")]
+    [InlineData("""{"display":{"themeMode":"sun"}}""", "sun")]
+    [InlineData("""{"display":{"themeMode":"noon"}}""", "dark")]
+    [InlineData("""{"display":{"themeMode":3}}""", "dark")]
+    [InlineData("{}", "dark")]
+    public void NormalizesThemeModeOnSave(string input, string expected) =>
+        Assert.Equal(expected, SavedDisplay(input).ThemeMode);
+
+    [Theory]
     [InlineData("""{"display":{"fontStyle":"rounded"}}""", "rounded")]
     [InlineData("""{"display":{"fontStyle":"serif"}}""", "serif")]
     [InlineData("""{"display":{"fontStyle":"mono"}}""", "mono")]
