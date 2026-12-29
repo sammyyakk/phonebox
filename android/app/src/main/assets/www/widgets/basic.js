@@ -1,4 +1,4 @@
-import { $, dayReady, dayTime, dayToday, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, setPhoneMediaPlayerOrder, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, metricOf, PANEL_HEADERS, PREVIEW, Q_STYLE, providerLogo, S_ORDER, scrollBehavior, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, idle, keyButton, setKeyFace, labelled, levelOf, linkGitHubPullRequest, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushIsOn, pushView, quotaProviders, quotaWanted, hiddenAccountsFor, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, releaseArt, configMark, configReadSince, loadConfig, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, degText, gpuFan, gpuPower, store, t, tick, toast, toolTitle, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia, notePic, wallNow, clockNow, noteColour, noteTellers, notesChanged, markNotesRead, nightOn, dimmed, setText, boxOf, refreshQuotas, openOnPc } from '../main.js';
+import { $, dayReady, dayTime, dayToday, API, D, LEVEL_COLOR, alarmWake, isWorkBuddyApproval, approvals, lightOf, phoneMediaArt, phoneMediaControl, phoneMediaPlayers, phoneMediaPlayerIcon, selectPhoneMediaPlayer, openPhoneMediaPlayer, setPhoneMediaPlayerOrder, phoneAudio, phoneMute, phoneVolume, resolveMedia, setMediaChoice, LOCALE, mediaHtml, METRICS, metricOf, PANEL_HEADERS, PREVIEW, Q_STYLE, providerLogo, S_ORDER, scrollBehavior, agentClock, ago, api, bridge, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, whiteChartDash, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, idle, keyButton, setKeyFace, labelled, levelOf, linkGitHubPullRequest, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushIsOn, pushView, quotaProviders, quotaWanted, hiddenAccountsFor, r1, swapGb, registerProcessesSorter, renderStatus, ringSvg, setArtColor, inkOn, releaseArt, configMark, configReadSince, loadConfig, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, cpuModel, cpuSensors, degText, gpuFan, gpuPower, store, t, tick, toast, toolTitle, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, mainCount, gotoPageRef, tapPlayPause, endPlayHold, seekMedia, notePic, wallNow, clockNow, noteColour, noteTellers, notesChanged, markNotesRead, nightOn, dimmed, setText, boxOf, refreshQuotas, openOnPc } from '../main.js';
 import { W } from '../registry.js';
 import { markdown } from './markdown.js';
 import { weatherCity } from '../main.js';
@@ -354,6 +354,19 @@ function holdDrag(el, { start, move, end, cancel, instant = false }) {
   return drop; // for destroy(): a press still waiting to arm must not arm on a slider that is gone
 }
 
+const MEDIA_OBJECTS = ['vinyl', 'sleeve', 'ring', 'cassette', 'photo'];
+const MEDIA_LOOKS = ['cover', 'row', 'ambient', 'poster', 'ticket', ...MEDIA_OBJECTS];
+/** The cover, tiny, blurred and dark enough for white text: stretched over the card it is a soft ground that costs nothing to show. */
+function drawGround(canvas, img) {
+  const c = canvas.getContext('2d'), s = canvas.width;
+  c.clearRect(0, 0, s, s);
+  c.filter = 'blur(5px) saturate(1.35)'; // an engine without it still gets the softness of the stretching
+  c.drawImage(img, -s / 4, -s / 4, s * 1.5, s * 1.5);
+  c.filter = 'none';
+  c.fillStyle = 'rgba(0, 0, 0, .66)';
+  c.fillRect(0, 0, s, s);
+}
+
 W.media = {
   needs: ['state', 'fast', 'media'], // 'media': the agent reads the players every second while this is on screen
   create(box, { o, page, w, attention }) {
@@ -370,11 +383,21 @@ W.media = {
     const wifi = box.querySelector('[data-wifi]');
     if (wifi) wifi.textContent = t('status.wiFi');
     for (const name of ['aria-label', 'title']) box.querySelector('.m-swap').setAttribute(name, t('w.mediaSwitch'));
-    // Look: the cover behind everything, or all in one row
-    const look = ['cover', 'row'].includes(o.look) ? o.look : '';
+    // Look: the cover behind everything, all in one row, an object drawn around the cover, or another ground (media-looks.css)
+    const look = MEDIA_LOOKS.includes(o.look) ? o.look : '', object = MEDIA_OBJECTS.includes(look);
     if (look) box.classList.add('media-look-' + look);
-    if (look === 'cover') box.prepend(box.querySelector('.art-wrap')); // out of the part that slides when the player changes
-    box.classList.toggle('media-centered', o.align === 'center' && look !== 'row');
+    box.classList.toggle('media-object', object);
+    if (look === 'cover' || look === 'ticket') box.prepend(box.querySelector('.art-wrap')); // out of the part that slides when the player changes
+    if (look === 'ticket') box.prepend(h('div', 'm-paper'));
+    if (look === 'cassette') box.querySelector('.art-wrap').append(h('span', 'm-tape', h('i'), h('i')));
+    const ground = look === 'ambient' ? h('canvas', 'm-ground') : null;
+    if (ground) { ground.width = ground.height = 48; box.prepend(ground); }
+    const inView = look === 'vinyl' || look === 'cassette' // nothing turns on a page out of view
+      ? new IntersectionObserver((entries) => box.classList.toggle('in-view', entries[entries.length - 1].isIntersecting)) : null;
+    inView?.observe(box);
+    const paintInk = () => { if (look === 'poster') box.style.setProperty('--m-ink', inkOn(cssVar('--accent'))); };
+    paintInk();
+    box.classList.toggle('media-centered', o.align === 'center' && !['row', 'poster', 'ticket'].includes(look));
     box.classList.toggle('media-artwork-fit', o.artworkFit === 'fit');
     for (const size of ['large', 'xlarge', 'none']) box.classList.toggle('media-btn-' + size, o.buttonSize === size);
     box.classList.toggle('media-no-volume', o.showVolume === false); // the volume row and its mute button stay out
@@ -386,6 +409,11 @@ W.media = {
     const resolved = () => resolveMedia(source, widgetKey);
     const current = () => resolved().media;
     const img = q('.art'), vol = q('.volr');
+    const setFill = (width) => {
+      q('.fill').style.width = width;
+      // for the ring and the cassette, in steps too small to see: each one draws them again
+      if (look === 'ring' || look === 'cassette') q('.art-wrap').style.setProperty('--at', (Math.round(parseFloat(width) * 3.6) / 360).toFixed(4));
+    };
     const showTitle = wholeTitle(q('.m-title'), box);
     const sourceIcon = q('.m-source-icon');
     const sourceIcons = {
@@ -397,7 +425,7 @@ W.media = {
     // a cover that finishes loading after the media went idle (empty artKey) stays hidden, under the placeholder; after
     // the widget was taken away (destroy() empties artKey, and lets go of the colours of its cover) it does not colour
     // the page either
-    img.addEventListener('load', () => { if (!artKey) return; img.classList.add('on'); setArtColor(averageColor(img), img); });
+    img.addEventListener('load', () => { if (!artKey) return; img.classList.add('on'); setArtColor(averageColor(img), img); if (ground) drawGround(ground, img); });
     // a cover that fails to load counts as none: the previous song's colours go too (after the album tint's wait)
     img.addEventListener('error', () => { img.classList.remove('on'); if (artKey) setArtColor(null); });
     const onPhoneSide = (sw = resolved(), m = sw.media) => !!m?.phone || source === 'phone' || sw.swapPhone;
@@ -729,7 +757,7 @@ W.media = {
     };
     const paintScrub = (ms, m = current()) => {
       const pct = (ms / m.durMs) * 100;
-      q('.fill').style.width = pct + '%';
+      setFill(pct + '%');
       q('.m-pos').textContent = tip.textContent = fmtTime(ms);
       bar.style.setProperty('--tip', pct + '%');
       paintAria(ms);
@@ -885,19 +913,20 @@ W.media = {
             const pos = mediaPosMs(m);
             // to the next whole pixel: four times a second a hair's breadth would lay the page out for nothing to see
             const px = boxOf(q('.bar'))[0], at = pos / m.durMs, width = +((px ? Math.round(at * px) / px : at) * 100).toFixed(2) + '%';
-            if (q('.fill').style.width !== width) q('.fill').style.width = width;
+            if (q('.fill').style.width !== width) setFill(width);
             setText(q('.m-pos'), fmtTime(pos));
             if (Math.floor(pos / 1000) !== ariaSec) { ariaSec = Math.floor(pos / 1000); paintAria(pos); } // once a second, not every 250 ms
             paintLyric(m);
           } else if (m.app === 'Internet Radio') {
             const pos = mediaPosMs(m);
-            q('.fill').style.width = m.playing ? '100%' : '0';
+            setFill(m.playing ? '100%' : '0');
             setText(q('.m-pos'), fmtTime(pos));
           } else if (m.posKnown === true) {
             paintLyric(m);
           }
           return;
         }
+        paintInk();
         askWhile(!!m && m.playing === true && !m.idle && (!!m.phone || online !== false));
         if (kind === 'state') stateGen++;
         if (listenParts) deckState().then((data) => listenParts.render(data)).catch(() => {});
@@ -934,7 +963,7 @@ W.media = {
           sourceIcon.replaceChildren();
           showTitle(t('w.nothingPlaying'));
           q('.m-artist').textContent = t('w.pressToResume');
-          q('.fill').style.width = '0';
+          setFill('0');
           q('.m-pos').textContent = q('.m-dur').textContent = '0:00';
           ariaSec = -1; paintAria(0); bar.setAttribute('aria-disabled', 'true');
           if (artKey !== '') { artKey = ''; img.classList.remove('on'); setArtColor(null); }
@@ -950,12 +979,12 @@ W.media = {
         showTitle(m.idle ? t('w.nothingPlaying') : (m.title || tp('Unknown track')));
         q('.m-artist').textContent = m.idle ? t('w.pressToResume') : ([m.artist, m.album].filter(Boolean).join(' · ') || '—');
         if (m.app === 'Internet Radio' && !(m.durMs > 0)) {
-          q('.fill').style.width = m.playing ? '100%' : '0';
+          setFill(m.playing ? '100%' : '0');
           q('.m-pos').textContent = fmtTime(m.posMs || 0);
           q('.m-dur').textContent = m.playing ? tp('LIVE') : '0:00';
         } else {
           q('.m-dur').textContent = fmtTime(m.durMs);
-          if (!(m.durMs > 0)) { q('.fill').style.width = '0'; q('.m-pos').textContent = '0:00'; } // nothing left from the song before
+          if (!(m.durMs > 0)) { setFill('0'); q('.m-pos').textContent = '0:00'; } // nothing left from the song before
         }
         // the slider's range and value for assistive technology (its maximum defaults to 100 without this)
         if (m.durMs > 0) {
@@ -963,7 +992,7 @@ W.media = {
           bar.setAttribute('aria-disabled', String(!m.canSeek));
           if (!scrub) {
             const pos = nowMs(m);
-            q('.fill').style.width = (pos / m.durMs) * 100 + '%';
+            setFill((pos / m.durMs) * 100 + '%');
             q('.m-pos').textContent = fmtTime(pos);
             ariaSec = Math.floor(pos / 1000);
             paintAria(pos);
@@ -982,7 +1011,8 @@ W.media = {
           else { img.classList.remove('on'); setArtColor(null); }
         }
       },
-      destroy() { clearTimeout(letGo); artKey = ''; showTitle.stop(); releaseArt(img); dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); lyricFetcher?.invalidate(); },
+      theme: paintInk,
+      destroy() { inView?.disconnect(); clearTimeout(letGo); artKey = ''; showTitle.stop(); releaseArt(img); dropBar(); dropVol(); endScrub(false); cancelVolumeDrag(); cancelPlayerDrag(false); listenParts?.destroy(); lyricFetcher?.invalidate(); },
     };
   },
 };

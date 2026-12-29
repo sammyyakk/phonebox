@@ -1,0 +1,192 @@
+/* The looks of the Now playing widget (its Look option) that draw an object around the cover or restyle the card. "Cover behind
+   everything" and "One row" are in style.css. Adapted from an MIT-licensed stylesheet: THIRD-PARTY-NOTICES.txt. The object
+   looks keep the widget's own layout and only shape .art-wrap; the parts inside it are percentages of it, so every size
+   follows. Targets Chromium 80; without container units the sizes come from the viewport, as in style.css. */
+
+/* ---------- objects: the cover's box takes the object's shape ---------- */
+.media-object .art-wrap { overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+.media-object .art-wrap::before,
+.media-object .art-wrap::after { content: ""; position: absolute; pointer-events: none; }
+.media-object .art-ph { background: linear-gradient(135deg, rgba(var(--ambient), .55), rgba(var(--ambient), .2)), #23252a; }
+
+/* a record: the cover is its label side and turns while the song plays */
+.media-look-vinyl .art-wrap,
+.media-look-vinyl .art-wrap img,
+.media-look-vinyl .art-ph { border-radius: 50%; }
+.media-look-vinyl .art-wrap { box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
+/* 30 small steps a second look the same as a smooth turn, and the graphics chip rests in between */
+.media-look-vinyl .art-wrap img { animation: media-turn 14s steps(420) infinite paused; }
+.media-look-vinyl .art-wrap::after {
+  top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #0b0d10 5%, rgba(255, 255, 255, .55) 6% 7%, transparent 8%),
+    repeating-radial-gradient(circle closest-side, transparent 0 5px, rgba(255, 255, 255, .07) 5px 6px);
+}
+@keyframes media-turn { to { transform: rotate(360deg); } }
+
+/* a sleeve: the record slides out of it while the song plays */
+.media-look-sleeve .art-wrap { height: min(58cqh, 25cqw); aspect-ratio: 1.45; }
+.media-look-sleeve .art-wrap img,
+.media-look-sleeve .art-ph { right: auto; width: 69%; border-radius: 4px; box-shadow: 1px 0 6px rgba(0, 0, 0, .5); }
+.media-look-sleeve .art-wrap::before {
+  top: 3%; right: 0; width: 64.8%; height: 94%; border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #0c0b0d 5%, var(--accent) 6% 32%, transparent 33%),
+    conic-gradient(transparent 8%, rgba(255, 255, 255, .2) 14%, transparent 20% 58%, rgba(255, 255, 255, .2) 64%, transparent 70%),
+    repeating-radial-gradient(circle, #171519 0 3px, #242127 3px 4px);
+  transform: translateX(-42%); transition: transform .6s cubic-bezier(.16, 1, .3, 1);
+}
+.media-look-sleeve.playing .art-wrap::before { transform: none; }
+
+/* a ring around the cover shows how far the song is; --at (0 to 1) comes from the widget */
+.media-look-ring .art-wrap,
+.media-look-ring .art-wrap img,
+.media-look-ring .art-ph { border-radius: 50%; }
+.media-look-ring .art-wrap img,
+.media-look-ring .art-ph { top: 8%; right: 8%; bottom: 8%; left: 8%; width: 84%; height: 84%; }
+.media-look-ring .art-wrap::before {
+  top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--at, 0) * 360deg), var(--line) 0);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 91%, #000 92%); mask: radial-gradient(circle closest-side, transparent 91%, #000 92%);
+}
+
+/* a cassette: the cover is its label, and the tape moves from the left reel to the right one with the song */
+.media-look-cassette .art-wrap {
+  height: min(58cqh, 23cqw); aspect-ratio: 1.6; overflow: hidden; border-radius: 8px;
+  background: #29262d; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14);
+}
+.media-look-cassette .art-wrap img,
+.media-look-cassette .art-ph { top: 8%; right: auto; bottom: auto; left: 6%; width: 88%; height: 66%; border-radius: 4px; }
+.media-look-cassette .art-ph { font-size: 0; }
+.media-look-cassette .art-wrap::after {
+  bottom: 0; left: 20%; width: 60%; height: 18%; background: rgba(255, 255, 255, .12);
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+}
+.m-tape { position: absolute; top: 26%; left: 20%; width: 60%; height: 34%; overflow: hidden; border-radius: 99px; background: #0f0e11; }
+/* the window is 2.82 times as wide as it is high */
+.m-tape i { position: absolute; top: 16%; left: 7%; width: 24.1%; height: 68%; animation: media-turn 5s steps(75) infinite paused; }
+.m-tape i + i { left: 68.9%; }
+.m-tape i::before,
+.m-tape i::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 50%; }
+.m-tape i::before { background: #5b4034; transform: scale(calc(2 - var(--at, 0))); }
+.m-tape i + i::before { transform: scale(calc(1 + var(--at, 0))); }
+.m-tape i::after { background: radial-gradient(circle closest-side, #0f0e11 48%, transparent 50%), repeating-conic-gradient(#f2eee6 0 24deg, #a39c92 24deg 60deg); }
+
+/* an instant photo held by a strip of tape; it tilts while the song plays */
+.media-look-photo .art-wrap {
+  height: min(56cqh, 36cqw); aspect-ratio: .86; border-radius: 3px; background: #f4f0e8; box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+  transition: transform .4s cubic-bezier(.16, 1, .3, 1);
+}
+.media-look-photo.playing .art-wrap { transform: rotate(-4deg); }
+.media-look-photo .art-wrap img,
+.media-look-photo .art-ph { top: 5.2%; right: auto; bottom: auto; left: 6%; width: 88%; height: 75.7%; border-radius: 1px; }
+.media-look-photo .art-wrap::before { z-index: 1; top: -4%; left: 32%; width: 36%; height: 10%; background: var(--accent); opacity: .85; transform: rotate(3deg); }
+
+/* no aspect-ratio: the same shape from the width (see .art-wrap in style.css) */
+@supports not (aspect-ratio: 1) {
+  .media-look-sleeve .art-wrap { width: calc(min(58cqh, 25cqw) * 1.45); }
+  .media-look-cassette .art-wrap { width: calc(min(58cqh, 23cqw) * 1.6); }
+  .media-look-photo .art-wrap { width: calc(min(56cqh, 36cqw) * .86); }
+}
+@supports not (height: 1cqh) {
+  .media-look-sleeve .art-wrap { width: calc(clamp(56px, 20vh, 160px) * 1.45); }
+  .media-look-cassette .art-wrap { width: calc(clamp(56px, 20vh, 160px) * 1.6); }
+  .media-look-photo .art-wrap { width: calc(clamp(56px, 20vh, 160px) * .86); }
+}
+
+/* turning only while the song plays and the widget can be seen (.in-view: basic.js) */
+.media-look-vinyl.playing.in-view .art-wrap img,
+.media-look-cassette.playing.in-view .m-tape i { animation-play-state: running; }
+body.night .media-object .art-wrap img:not(._),
+body.night .media-object .m-tape i:not(._) { animation-play-state: paused; }
+
+/* ---------- the blurred cover as the ground: a small blurred picture made once per song, no live blur ---------- */
+.m-ground { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; background: #17181c; }
+body.e-ink .m-ground { display: none; }
+.media-look-ambient .m-top, .media-look-ambient .m-lyric, .media-look-ambient .m-progress, .media-look-ambient .m-skips, .media-look-ambient .m-controls { position: relative; }
+body:not(.e-ink) .w.w-media.media-look-ambient { --text: #fff; --accent: #fff; --muted: #e4dfdb; --card-hi: rgba(255, 255, 255, .18); color: var(--text); }
+body:not(.e-ink) .w.w-media.media-look-ambient .m-app { color: var(--muted); }
+
+/* ---------- a poster: the accent as the ground, the title as large as fits. --m-ink reads on the accent (basic.js). ---------- */
+.w.w-media.media-look-poster { --text: var(--m-ink); --muted: var(--m-ink); --card-hi: rgba(128, 128, 128, .3); background: var(--accent); color: var(--text); }
+.media-look-poster .m-top { flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; }
+.media-look-poster .m-text { flex: 1; justify-content: flex-start; }
+.media-look-poster .art-wrap { height: min(24cqw, 34cqh); border-radius: 8px; box-shadow: none; }
+.media-look-poster .m-title { font-size: clamp(17px, 17px, 17px); font-size: min(clamp(17px, 9cqw, 72px), 15cqh); font-weight: 800; letter-spacing: -.03em; line-height: 1.12; }
+.w.w-media.media-look-poster .m-app { color: var(--m-ink); }
+
+/* ---------- a ticket: paper with a stub to tear off, and the song's position as a barcode ---------- */
+.w.w-media.media-look-ticket { --text: #2a221c; --muted: #65594d; --card-hi: rgba(42, 34, 28, .12); --paper: #efe6d5; color: var(--text); }
+.media-look-ticket { padding: 18px 22px; }
+.m-paper { position: absolute; top: 8px; right: 8px; bottom: 8px; left: 8px; border-radius: 10px; background: var(--paper); }
+.media-look-ticket .m-top, .media-look-ticket .m-lyric, .media-look-ticket .m-progress, .media-look-ticket .m-skips, .media-look-ticket .m-controls { position: relative; }
+.w.w-media.media-look-ticket .m-app { color: var(--muted); }
+.media-look-ticket .m-title { font-weight: 700; }
+.media-look-ticket .art-wrap { position: absolute; display: none; box-shadow: none; border-radius: 4px; }
+.media-look-ticket .bar { height: 24px; }
+.media-look-ticket .bar::before, .media-look-ticket .fill { height: 22px; border-radius: 0; }
+.w.w-media.media-look-ticket .fill:not(._) { --bars: #2a221c; background: repeating-linear-gradient(90deg, var(--bars) 0 2px, transparent 2px 4px, var(--bars) 4px 5px, transparent 5px 8px, var(--bars) 8px 11px, transparent 11px 13px); }
+.w.w-media.media-look-ticket .bar:not(._):not(._)::before { --bars: rgba(42, 34, 28, .22); background: repeating-linear-gradient(90deg, var(--bars) 0 2px, transparent 2px 4px, var(--bars) 4px 5px, transparent 5px 8px, var(--bars) 8px 11px, transparent 11px 13px); }
+.media-look-ticket .fill::after { top: -2px; right: -1px; width: 3px; height: 26px; border-radius: 1px; }
+@container (max-width: 620px) { .media-look-ticket .vol { display: none; } }
+/* the stub is on the right, or on top of an upright card; each half of the mask cuts one notch. The
+   container's units leave out the card's padding (22 px on both sides). */
+@container (min-width: 330px) and (min-height: 150px) and (min-aspect-ratio: 1 / 1) {
+  .m-paper {
+    --stub: min(36cqw, calc(100cqh - 16px));
+    -webkit-mask: radial-gradient(circle 9px at calc(100% - var(--stub)) 0, transparent 95%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at calc(100% - var(--stub)) 100%, transparent 95%, #000) bottom / 100% 51% no-repeat;
+    mask: radial-gradient(circle 9px at calc(100% - var(--stub)) 0, transparent 95%, #000) top / 100% 51% no-repeat, radial-gradient(circle 9px at calc(100% - var(--stub)) 100%, transparent 95%, #000) bottom / 100% 51% no-repeat;
+  }
+  .m-paper::after { content: ""; position: absolute; top: 14px; right: calc(var(--stub) - 1px); bottom: 14px; border-left: 2px dashed rgba(42, 34, 28, .35); }
+  .media-look-ticket .art-wrap { display: block; top: 50%; right: 22px; width: calc(min(36cqw, calc(100cqh - 16px)) - 28px); height: auto; padding-bottom: calc(min(36cqw, calc(100cqh - 16px)) - 28px); transform: translateY(-50%); }
+  .media-look-ticket .m-top, .media-look-ticket .m-lyric, .media-look-ticket .m-progress, .media-look-ticket .m-skips, .media-look-ticket .m-controls { margin-right: calc(min(36cqw, calc(100cqh - 16px)) + 4px); }
+}
+@container (min-width: 110px) and (min-height: 280px) and (max-aspect-ratio: 9 / 10) {
+  .m-paper {
+    --stub: min(calc(100cqw + 28px), 46cqh);
+    -webkit-mask: radial-gradient(circle 9px at 0 var(--stub), transparent 95%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% var(--stub), transparent 95%, #000) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle 9px at 0 var(--stub), transparent 95%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% var(--stub), transparent 95%, #000) right / 51% 100% no-repeat;
+  }
+  .m-paper::after { content: ""; position: absolute; top: calc(var(--stub) - 1px); right: 14px; left: 14px; border-top: 2px dashed rgba(42, 34, 28, .35); }
+  .media-look-ticket .art-wrap { display: block; top: 22px; left: 50%; width: calc(min(calc(100cqw + 28px), 46cqh) - 28px); height: auto; padding-bottom: calc(min(calc(100cqw + 28px), 46cqh) - 28px); transform: translateX(-50%); }
+  .media-look-ticket .m-top { margin-top: calc(min(calc(100cqw + 28px), 46cqh) + 2px); }
+}
+
+/* upright cards: the object above the text, as large as fits */
+@container (min-height: 280px) and (max-aspect-ratio: 9 / 10) {
+  .media-object .m-top, .media-look-poster .m-top { flex-direction: column; justify-content: center; align-items: flex-start; }
+  .media-object .m-text, .media-look-poster .m-text { flex: 0 0 auto; width: 100%; }
+  .media-object .art-wrap { align-self: center; height: min(38cqh, 80cqw); }
+  .media-object .m-title, .media-look-ticket .m-title { font-size: clamp(13px, 8.5cqw, 26px); }
+  .media-object .m-artist, .media-look-poster .m-artist, .media-look-ticket .m-artist { font-size: clamp(11px, 6.5cqw, 17px); }
+  .media-look-sleeve .art-wrap { height: min(38cqh, 58cqw); }
+  .media-look-cassette .art-wrap { height: min(38cqh, 52cqw); }
+  .media-look-poster .m-top { flex-direction: column-reverse; justify-content: space-between; }
+  .media-look-poster .art-wrap { align-self: flex-start; height: min(36cqh, 80cqw); }
+  .media-look-poster .m-title { font-size: clamp(17px, 12.5cqw, 60px); }
+}
+
+/* ---------- the round button and the bars on these grounds ---------- */
+.w.w-media.media-look-ambient .ic.play { background: var(--text); color: #0b0d10; }
+body.e-ink .w.w-media.media-look-ambient .ic.play { color: var(--bg); }
+.w.w-media.media-look-poster .ic.play { background: var(--m-ink); color: var(--accent); }
+.w.w-media.media-look-ticket .ic.play { background: var(--text); color: var(--paper); }
+/* the bars wear the text colour on these grounds, whatever the theme gives them (the light themes have rules of their own) */
+.w.w-media.media-look-ambient, .w.w-media.media-look-poster, .w.w-media.media-look-ticket { --tl-level: var(--text); }
+.w.w-media.media-look-ambient .fill:not(._), .w.w-media.media-look-poster .fill:not(._),
+.w.w-media.media-look-ambient .fill:not(._)::after, .w.w-media.media-look-poster .fill:not(._)::after, .w.w-media.media-look-ticket .fill:not(._)::after { background: var(--text); }
+.w.w-media.media-look-ambient .bar:not(._):not(._)::before { background: rgba(255, 255, 255, .28); }
+.w.w-media.media-look-poster .bar:not(._):not(._)::before { background: rgba(128, 128, 128, .45); }
+.w.w-media.media-look-ambient .volr::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--text) var(--p, 50%), rgba(255, 255, 255, .28) var(--p, 50%)); }
+.w.w-media.media-look-poster .volr::-webkit-slider-runnable-track,
+.w.w-media.media-look-ticket .volr::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--text) var(--p, 50%), rgba(128, 128, 128, .45) var(--p, 50%)); }
+.media-look-poster .volr::-webkit-slider-thumb,
+.media-look-ticket .volr::-webkit-slider-thumb { background: var(--text); }
+.media-look-poster .m-swap .sw-pc, .media-look-poster .m-swap.phone .sw-ph { background: var(--text); color: var(--accent); }
+.media-look-ticket .m-swap .sw-pc, .media-look-ticket .m-swap.phone .sw-ph { background: var(--text); color: var(--paper); }
+.media-look-poster .m-swap, .media-look-ticket .m-swap { color: var(--text); border-color: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .media-look-vinyl .art-wrap img, .m-tape i { animation: none; }
+  .media-look-sleeve .art-wrap::before, .media-look-photo .art-wrap { transition: none; }
+}

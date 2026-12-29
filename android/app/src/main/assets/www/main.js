@@ -1005,6 +1005,8 @@ function readableOn(bg, inks) {
   const contrast = (ink) => { const over = hexLuminance(ink); return (Math.max(over, under) + 0.05) / (Math.min(over, under) + 0.05); };
   return inks.find((ink) => contrast(ink) >= 4.5) || (contrast('#ffffff') >= contrast('#000000') ? '#ffffff' : '#000000');
 }
+/** Light or dark text, whichever reads on a colour given as #rrggbb or rgb(). */
+export const inkOn = (bg) => readableOn(bg, ['#ffffff', '#14110f']);
 function applyToastLook(d) {
   const style = document.body.style;
   const scaleVar = (name, size) => {
