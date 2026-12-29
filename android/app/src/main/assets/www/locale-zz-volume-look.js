@@ -1,0 +1,28 @@
+// The looks of the Volume widget; "Look", "Bar" and "Glass" are in the other packs. pbNightMerge: locale-zz-night.js.
+window.PhoneBoxLocaleData = Object.assign(pbNightMerge(window.PhoneBoxLocaleData || {}, {
+  "en": { "catalog": {"Whole card": "Whole card", "Thin line": "Thin line", "Knob": "Knob", "Segments": "Segments"} },
+  "tr": { "catalog": {"Whole card": "Tüm kart", "Thin line": "İnce çizgi", "Knob": "Döner düğme", "Segments": "Bölmeler"} },
+  "de": { "catalog": {"Whole card": "Ganze Karte", "Thin line": "Dünne Linie", "Knob": "Drehknopf", "Segments": "Segmente"} },
+  "fr": { "catalog": {"Whole card": "Toute la carte", "Thin line": "Ligne fine", "Knob": "Bouton rotatif", "Segments": "Segments"} },
+  "es": { "catalog": {"Whole card": "Toda la tarjeta", "Thin line": "Línea fina", "Knob": "Botón giratorio", "Segments": "Segmentos"} },
+  "it": { "catalog": {"Whole card": "Tutta la scheda", "Thin line": "Linea sottile", "Knob": "Manopola", "Segments": "Segmenti"} },
+  "pt": { "catalog": {"Whole card": "Todo o cartão", "Thin line": "Linha fina", "Knob": "Botão rotativo", "Segments": "Segmentos"} },
+  "pt-BR": { "catalog": {"Whole card": "Cartão inteiro", "Thin line": "Linha fina", "Knob": "Botão giratório", "Segments": "Segmentos"} },
+  "ro": { "catalog": {"Whole card": "Tot cardul", "Thin line": "Linie subțire", "Knob": "Buton rotativ", "Segments": "Segmente"} },
+  "nl": { "catalog": {"Whole card": "Hele kaart", "Thin line": "Dunne lijn", "Knob": "Draaiknop", "Segments": "Segmenten"} },
+  "pl": { "catalog": {"Whole card": "Cała karta", "Thin line": "Cienka linia", "Knob": "Pokrętło", "Segments": "Segmenty"} },
+  "ru": { "catalog": {"Whole card": "Вся карточка", "Thin line": "Тонкая линия", "Knob": "Ручка", "Segments": "Сегменты"} },
+  "el": { "catalog": {"Whole card": "Όλη η κάρτα", "Thin line": "Λεπτή γραμμή", "Knob": "Περιστροφικό κουμπί", "Segments": "Τμήματα"} },
+  "vi": { "catalog": {"Whole card": "Toàn bộ thẻ", "Thin line": "Đường mảnh", "Knob": "Núm xoay", "Segments": "Các đoạn"} },
+  "zh": { "catalog": {"Whole card": "整张卡片", "Thin line": "细线", "Knob": "旋钮", "Segments": "分段"} },
+  "ja": { "catalog": {"Whole card": "カード全体", "Thin line": "細い線", "Knob": "つまみ", "Segments": "セグメント"} },
+  "ko": { "catalog": {"Whole card": "카드 전체", "Thin line": "가는 선", "Knob": "노브", "Segments": "칸 나눔"} },
+  "id": { "catalog": {"Whole card": "Seluruh kartu", "Thin line": "Garis tipis", "Knob": "Kenop putar", "Segments": "Segmen"} },
+  "th": { "catalog": {"Whole card": "ทั้งการ์ด", "Thin line": "เส้นบาง", "Knob": "ปุ่มหมุน", "Segments": "แบ่งเป็นช่อง"} },
+  "uk": { "catalog": {"Whole card": "Уся картка", "Thin line": "Тонка лінія", "Knob": "Ручка", "Segments": "Сегменти"} },
+  "hi": { "catalog": {"Whole card": "पूरा कार्ड", "Thin line": "पतली रेखा", "Knob": "घुमाने वाला नॉब", "Segments": "खंड"} },
+  "cs": { "catalog": {"Whole card": "Celá karta", "Thin line": "Tenká čára", "Knob": "Otočný knoflík", "Segments": "Segmenty"} },
+  "ar": { "catalog": {"Whole card": "البطاقة كاملة", "Thin line": "خط رفيع", "Knob": "مقبض دوّار", "Segments": "مقاطع"} },
+  "fa": { "catalog": {"Whole card": "تمام کارت", "Thin line": "خط نازک", "Knob": "پیچ چرخان", "Segments": "بخش‌ها"} },
+  "zh-Hant": { "catalog": {"Whole card": "整張卡片", "Thin line": "細線", "Knob": "旋鈕", "Segments": "分段"} }
+}));
