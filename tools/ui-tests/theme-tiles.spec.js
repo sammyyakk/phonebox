@@ -111,3 +111,17 @@ test('a key with a long press fills while it is held, and empties when the finge
   await showKeys(page, 'default');
   await expect(page.locator('.k-hold').first()).toBeHidden();
 });
+
+test('an upright volume tile fills from the bottom, and a narrow one keeps only the mute button', async ({ page }) => {
+  await page.setViewportSize({ width: 850, height: 410 });
+  await page.goto('/panel/style.css');
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('pb-demo-config', JSON.stringify({ night: { enabled: false },
+    display: { idleReturnSec: 0, theme: 'tiles' }, pages: [{ id: 'a', title: 'A', widgets: [{ id: 'v', type: 'volume', x: 0, y: 0, w: 1, h: 6, options: {} }] }] })); });
+  await page.goto('/panel/');
+  await expect(page.locator('.w-volume')).toHaveClass(/vert/);
+  const tile = await page.locator('.w-volume').boundingBox();
+  await page.mouse.click(tile.x + tile.width / 2, tile.y + tile.height * 0.5);
+  await expect(page.locator('.w-volume .vb-v')).toHaveText(/^(49|50|51)%$/);
+  await expect.poll(async () => Math.round((await page.locator('.w-volume .vb i').boundingBox()).height / tile.height * 10)).toBe(5);
+  await expect(page.locator('.w-volume .pomo-btns button:visible')).toHaveCount(1);
+});
