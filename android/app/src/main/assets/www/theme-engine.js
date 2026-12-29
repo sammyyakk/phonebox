@@ -82,6 +82,12 @@ export function tilesPalette(source) {
   };
 }
 
+/** A key's own colour as the colour of its icon on a tile: the same hue, light and calm enough to sit beside the others. */
+export function tileInk(color, palette) {
+  if (!/^#[0-9a-f]{6}$/i.test(color || '')) return palette.text;
+  return push(shift(color, (l, c) => [0.8, Math.min(c, 0.11)]), '#ffffff', (ink) => contrast(ink, palette.tile) >= 4.5 && contrast(ink, palette.raise) >= 4.5);
+}
+
 const NAMES = {
   '--bg': 'ground', '--card-hi': 'raise', '--line': 'line', '--text': 'text', '--muted': 'muted', '--dim': 'dim',
   '--tl-accent': 'accent', '--tl-on-accent': 'onAccent', '--tl-fill': 'fill', '--tl-level': 'level', '--tl-shell': 'shell',
