@@ -4669,6 +4669,8 @@ export function requestPage(d) {
   const rule = d.rule || null;
   // a rule stores a page id, and one like "2" is not the second page; everything else may also send a page number
   const byId = rule ? pages.findIndex((p) => p.id === d.page) : -1;
+  // the rule's page is switched off: it opens nothing, and not the page at that number (#1687)
+  if (rule && byId < 0 && (cfg.pages || []).some((p) => p.id === d.page)) return;
   const page = byId >= 0 ? byId : resolvePage(d.page);
   if (page < 0) return;
   if (rule) {
