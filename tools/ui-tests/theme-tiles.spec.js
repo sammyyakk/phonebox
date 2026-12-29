@@ -226,3 +226,20 @@ test('light tiles: the name on a key filled with a picture stays white, on or of
   expect(await color()).toBe('rgb(255, 255, 255)');
 });
 
+
+for (const light of [false, true]) test(`the icon of a key stays readable whatever its colour: ${light ? 'light' : 'dark'}`, async ({ page }) => {
+  await page.goto('/panel/style.css');
+  const low = await page.evaluate(async (light) => {
+    const { tilesPalette, tileInk, contrast } = await import('/panel/theme-engine.js');
+    const steps = ['00', '40', '80', 'c0', 'ff'], bad = [];
+    for (const accent of ['#df5b45', '#2563eb', '#ffe000', '#000000', '#ffffff']) {
+      const p = tilesPalette(accent, light);
+      for (const r of steps) for (const g of steps) for (const b of steps) {
+        const ink = tileInk('#' + r + g + b, p);
+        if (contrast(ink, p.tile) < 4.5) bad.push(`#${r}${g}${b} on ${accent}: ${contrast(ink, p.tile).toFixed(2)}`);
+      }
+    }
+    return bad;
+  }, light);
+  expect(low).toEqual([]);
+});
